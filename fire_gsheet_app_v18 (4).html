@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FIRE Portfolio</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0f0f13;color:#e8e6f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;min-height:100vh}
+#auth{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+#app{display:none;flex-direction:column;min-height:100vh}
+.card{background:#17171e;border:1px solid #2e2e3a;border-radius:10px;padding:14px;margin-bottom:14px}
+.acard{background:#17171e;border:1px solid #2e2e3a;border-radius:14px;padding:32px;max-width:500px;width:100%}
+.inp{width:100%;background:#1e1e28;border:1px solid #3a3a48;border-radius:6px;padding:9px 12px;color:#e8e6f0;font-size:13px;outline:none;margin-bottom:8px}
+.inp:focus{border-color:#7f77dd}
+.lbl{font-size:11px;color:#6b6979;display:block;margin-bottom:4px;margin-top:10px}
+.btn-pri{background:#7f77dd;color:#fff;width:100%;padding:12px;border:none;border-radius:6px;cursor:pointer;font-size:13px;font-weight:500;margin-bottom:8px}
+.btn-sec{background:transparent;color:#9b99aa;border:1px solid #3a3a48;width:100%;padding:10px;border-radius:6px;cursor:pointer;font-size:13px}
+.btn-sm{background:#1e1e28;color:#9b99aa;border:1px solid #3a3a48;padding:5px 12px;border-radius:6px;cursor:pointer;font-size:12px}
+.topbar{background:#17171e;border-bottom:1px solid #2e2e3a;padding:0 16px;display:flex;align-items:center;justify-content:space-between;height:50px;position:sticky;top:0;z-index:100}
+.logo{font-size:15px;font-weight:700;color:#7f77dd}
+.nav{background:#17171e;border-bottom:1px solid #2e2e3a;display:flex;padding:0 16px;overflow-x:auto}
+.nb{padding:10px 14px;font-size:13px;color:#9b99aa;cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;white-space:nowrap}
+.nb.on{color:#7f77dd;border-bottom-color:#7f77dd;font-weight:500}
+.ct{padding:16px}
+.mcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.mc{background:#17171e;border:1px solid #2e2e3a;border-radius:10px;padding:12px 14px}
+.ml{font-size:10px;color:#6b6979;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
+.mv{font-size:20px;font-weight:600;margin-bottom:2px}
+.ms{font-size:11px;color:#9b99aa}
+.pos{color:#1d9e75}.neg{color:#e24b4a}.neu{color:#ef9f27}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.cw{position:relative;width:100%;height:200px}
+table{width:100%;border-collapse:collapse}
+th{font-size:11px;color:#6b6979;font-weight:500;padding:7px 10px;border-bottom:1px solid #2e2e3a;text-align:left;white-space:nowrap}
+td{font-size:12px;padding:7px 10px;border-bottom:1px solid #2e2e3a;color:#9b99aa}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#1e1e28}
+.tw{overflow-x:auto}
+.bdg{display:inline-block;font-size:10px;padding:2px 7px;border-radius:3px;font-weight:500}
+.bar-r{margin-bottom:10px}
+.bar-m{display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;color:#9b99aa}
+.bar-t{height:7px;background:#25252f;border-radius:4px;overflow:hidden}
+.bar-f{height:100%;border-radius:4px}
+.leg{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:11px;color:#9b99aa}
+.li{display:flex;align-items:center;gap:4px}
+.ld{width:10px;height:10px;border-radius:2px}
+.rc{background:#1e1e28;border-radius:6px;padding:10px 14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between}
+#toast{position:fixed;bottom:20px;right:20px;background:#1e1e28;border:1px solid #3a3a48;border-radius:6px;padding:9px 14px;font-size:12px;z-index:9999;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.show{opacity:1}
+#pwd-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:10000;align-items:center;justify-content:center}
+#pwd-overlay.show{display:flex}
+#pwd-box{background:#17171e;border:1px solid #3a3a48;border-radius:12px;padding:28px 32px;width:320px;text-align:center}
+#pwd-box h3{font-size:15px;font-weight:600;color:#e8e6f0;margin-bottom:6px}
+#pwd-box p{font-size:12px;color:#6b6979;margin-bottom:18px}
+#pwd-input{width:100%;background:#1e1e28;border:1px solid #3a3a48;border-radius:6px;padding:10px 14px;color:#e8e6f0;font-size:20px;letter-spacing:6px;text-align:center;outline:none;margin-bottom:6px}
+#pwd-input:focus{border-color:#7f77dd}
+#pwd-err{font-size:11px;color:#e24b4a;min-height:16px;margin-bottom:12px}
+#pwd-btns{display:flex;gap:8px}
+.btn-hide{background:#534ab7;color:#fff;border:none;border-radius:6px;padding:5px 12px;cursor:pointer;font-size:12px;font-weight:500}
+.btn-hide.active{background:#ef9f27;color:#0f0f13}
+.err{background:#2e1010;border:1px solid #a32d2d;border-radius:6px;padding:10px;font-size:12px;color:#f09595;margin-top:8px;display:none}
+.step{display:flex;gap:8px;margin-bottom:6px;font-size:12px;color:#9b99aa}
+.sn{background:#534ab7;color:#fff;border-radius:50%;width:18px;height:18px;min-width:18px;display:flex;align-items:center;justify-content:center;font-size:10px}
+.tg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="auth">
+<div class="acard">
+  <div style="font-size:32px;text-align:center;margin-bottom:10px">📊</div>
+  <div style="font-size:20px;font-weight:700;text-align:center;margin-bottom:6px">FIRE Portfolio</div>
+  <div style="font-size:13px;color:#9b99aa;text-align:center;margin-bottom:20px">Read-only live dashboard from your Google Sheet</div>
+  <div style="background:#1e1e28;border-radius:6px;padding:12px;margin-bottom:16px">
+    <div class="step"><span class="sn">1</span><span>Google Cloud → Enable <strong>Google Sheets API</strong></span></div>
+    <div class="step"><span class="sn">2</span><span>Credentials → OAuth 2.0 Client ID → <strong>Web application</strong></span></div>
+    <div class="step"><span class="sn">3</span><span>Authorised JS origins → your hosted URL</span></div>
+    <div class="step" style="margin-bottom:0"><span class="sn">4</span><span>Audience → Test users → add your Gmail</span></div>
+  </div>
+  <label class="lbl">Google OAuth Client ID</label>
+  <input class="inp" id="i-cid" placeholder="xxxxxxxx.apps.googleusercontent.com">
+  <label class="lbl">Google Sheet ID</label>
+  <input class="inp" id="i-sid" placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms">
+  <div style="height:1px;background:#2e2e3a;margin:16px 0"></div>
+  <div style="font-size:11px;color:#9b99aa;margin-bottom:8px">Sheet tab names (case-sensitive)</div>
+  <div class="tg" style="margin-bottom:16px">
+    <div><label class="lbl" style="margin-top:0">Master</label><input class="inp" id="t-m" value="Master" style="margin:0"></div>
+    <div><label class="lbl" style="margin-top:0">24to25</label><input class="inp" id="t-1" value="24to25" style="margin:0"></div>
+    <div><label class="lbl">25to26</label><input class="inp" id="t-2" value="25to26" style="margin:0"></div>
+    <div><label class="lbl">Monthly Update</label><input class="inp" id="t-3" value="Monthly update" style="margin:0"></div>
+  </div>
+  <button class="btn-pri" id="b-connect">Connect &amp; Sign in with Google</button>
+  <button class="btn-sec" id="b-demo">Try with demo data</button>
+  <div class="err" id="err"></div>
+</div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:10px">
+      <span class="logo">FIRE Portfolio</span>
+      <span id="badge" style="background:#1e1e28;border:1px solid #2e2e3a;border-radius:4px;padding:2px 8px;font-size:11px;color:#9b99aa"></span>
+      <span style="background:#1a2e1a;border:1px solid #1d9e75;border-radius:4px;padding:2px 8px;font-size:11px;color:#1d9e75">Read Only</span>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn-sm" id="b-sync">⟳ Sync</button>
+      <button class="btn-sm btn-hide" id="b-hide">🔒 Hide</button>
+      <button class="btn-sm" id="b-out">Sign out</button>
+    </div>
+  </div>
+  <div class="nav">
+    <button class="nb on" data-t="dashboard">Dashboard</button>
+    <button class="nb" data-t="holdings">Holdings</button>
+    <button class="nb" data-t="transactions">Transactions</button>
+    <button class="nb" data-t="monthly">Monthly</button>
+    <button class="nb" data-t="fire">FIRE Plan</button>
+    <button class="nb" data-t="rebalance">Rebalance</button>
+  </div>
+  <div class="ct">
+    <div id="tab-dashboard">
+      <div style="font-size:11px;color:#6b6979;text-align:right;margin-bottom:8px" id="lsync"></div>
+      <div class="mcs">
+        <div class="mc"><div class="ml">Total invested</div><div class="mv" id="m-inv">—</div><div class="ms">Master B20</div></div>
+        <div class="mc"><div class="ml">Current value</div><div class="mv pos" id="m-cur">—</div><div class="ms">Master E20</div></div>
+        <div class="mc"><div class="ml">Overall P&amp;L</div><div class="mv" id="m-pl">—</div><div class="ms" id="m-plp">—</div></div>
+        <div class="mc"><div class="ml">FIRE progress</div><div class="mv neu" id="m-fp">—</div><div class="ms" id="m-fp-sub">of ₹7 Cr target</div></div>
+        <div class="mc"><div class="ml">Next milestone</div><div class="mv" id="m-nm">—</div><div class="ms" id="m-nms">—</div></div>
+        <div class="mc"><div class="ml">Days to FIRE</div><div class="mv neu" id="m-days">—</div><div class="ms">01 Feb 2040</div></div>
+      </div>
+      <div class="g2">
+        <div class="card"><div style="font-weight:600;font-size:13px;margin-bottom:10px">Allocation</div><div class="cw" style="height:170px"><canvas id="cAlloc"></canvas></div><div class="leg" id="aleg"></div></div>
+        <div class="card"><div style="font-weight:600;font-size:13px;margin-bottom:10px">Fund performance</div><div class="cw" style="height:170px"><canvas id="cPerf"></canvas></div></div>
+      </div>
+      <div class="card"><div style="font-weight:600;font-size:13px;margin-bottom:10px">Portfolio growth</div><div class="cw"><canvas id="cGrowth"></canvas></div>
+        <div class="leg"><div class="li"><div class="ld" style="background:#7f77dd"></div>Current</div><div class="li"><div class="ld" style="background:#1d9e75"></div>Invested</div></div>
+      </div>
+      <div class="card"><div style="font-weight:600;font-size:13px;margin-bottom:12px">FIRE milestone progress</div><div id="fire-bars"></div></div>
+    </div>
+
+    <div id="tab-holdings" style="display:none">
+      <div class="card"><div style="font-weight:600;font-size:13px;margin-bottom:12px">Master holdings</div>
+        <div class="tw"><table>
+          <thead><tr><th>Fund</th><th>Invested</th><th>NAV</th><th>Peak NAV</th><th>vs Peak</th><th>Current</th><th>Gain%</th><th>Alloc%</th><th>Target%</th><th>Deviation</th><th>ER%</th></tr></thead>
+          <tbody id="tb-h"></tbody>
+          <tfoot id="tf-h"></tfoot>
+        </table></div>
+      </div>
+    </div>
+
+    <div id="tab-transactions" style="display:none">
+      <div style="display:flex;gap:8px;margin-bottom:12px">
+        <button class="btn-sm" id="btx1" style="border-color:#7f77dd;color:#7f77dd">FY 2024–25</button>
+        <button class="btn-sm" id="btx2">FY 2025–26</button>
+      </div>
+      <div class="mcs" id="txn-mc"></div>
+      <div class="card">
+        <div style="font-weight:600;font-size:13px;margin-bottom:10px" id="txn-title">Transactions</div>
+        <div class="cw" style="height:160px;margin-bottom:12px"><canvas id="cTxn"></canvas></div>
+        <div id="cap-loss"></div>
+        <div class="tw"><table><thead><tr><th>Fund</th><th>Date</th><th>Type</th><th>Units</th><th>Amount</th><th>Current</th><th>G/L%</th></tr></thead><tbody id="tb-txn"></tbody></table></div>
+      </div>
+    </div>
+
+    <div id="tab-monthly" style="display:none">
+      <div class="card"><div style="font-weight:600;font-size:13px;margin-bottom:10px">Monthly P&amp;L</div><div class="cw"><canvas id="cMPL"></canvas></div></div>
+      <div class="card"><div style="font-weight:600;font-size:13px;margin-bottom:10px">Month-by-month</div>
+        <div class="tw"><table><thead><tr><th>Month</th><th>Current</th><th>Invested</th><th>P&amp;L ₹</th><th>P&amp;L%</th><th>Added</th></tr></thead><tbody id="tb-mon"></tbody></table></div>
+      </div>
+    </div>
+
+    <div id="tab-fire" style="display:none">
+      <div class="mcs">
+        <div class="mc"><div class="ml">DOB</div><div class="mv">01 Feb 1997</div><div class="ms">Age 29y today</div></div>
+        <div class="mc"><div class="ml">FIRE date</div><div class="mv" style="color:#7f77dd">01 Feb 2040</div><div class="ms">43rd birthday</div></div>
+        <div class="mc"><div class="ml">FIRE target</div><div class="mv pos" id="fp-target">₹7 Crore</div><div class="ms" id="fp-target-sub">25× ₹28L annual</div></div>
+        <div class="mc"><div class="ml">SIP needed</div><div class="mv neu" id="fp-sip">₹1,12,000</div><div class="ms">@ 12% CAGR</div></div>
+      </div>
+      <div class="card"><div style="font-weight:600;font-size:13px;margin-bottom:10px">Plan-K glide path</div><div class="cw" style="height:240px"><canvas id="cFire"></canvas></div></div>
+      <div class="card"><div style="font-weight:600;font-size:13px;margin-bottom:10px">Birthday milestones</div>
+        <div class="tw"><table><thead><tr><th>Birthday</th><th>Age</th><th>Needed</th><th>@10%</th><th>@12%</th><th>@15%</th><th>Status</th><th>Eq%</th><th>Gold%</th><th>Debt%</th><th>Profile</th></tr></thead><tbody id="tb-fire"></tbody></table></div>
+      </div>
+    </div>
+
+    <div id="tab-rebalance" style="display:none">
+      <div class="mcs">
+        <div class="mc" style="border-color:#1d9e75"><div class="ml">Investable amount</div><div class="mv pos" id="r-inv">—</div></div>
+        <div class="mc"><div class="ml">Portfolio value</div><div class="mv" id="r-tot">—</div></div>
+        <div class="mc"><div class="ml">Overweight</div><div class="mv neg" id="r-over">—</div></div>
+        <div class="mc"><div class="ml">Underweight</div><div class="mv pos" id="r-under">—</div></div>
+      </div>
+      <div class="card"><div style="font-weight:600;font-size:13px;margin-bottom:12px">Rebalancing signals</div><div id="reb-list"></div></div>
+      <div class="card"><div style="font-weight:600;font-size:13px;margin-bottom:10px">Allocation vs target</div><div class="cw" style="height:190px"><canvas id="cReb"></canvas></div></div>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<!-- PASSWORD MODAL -->
+<div id="pwd-overlay">
+  <div id="pwd-box">
+    <div style="font-size:28px;margin-bottom:8px" id="pwd-icon">🔒</div>
+    <h3 id="pwd-title">Enter Password</h3>
+    <p id="pwd-sub">Authentication required to proceed</p>
+    <input type="password" id="pwd-input" placeholder="••••••••" maxlength="12" autocomplete="off">
+    <div id="pwd-err"></div>
+    <div id="pwd-btns">
+      <button class="btn-sec" id="pwd-cancel" style="flex:1;padding:9px">Cancel</button>
+      <button class="btn-pri" id="pwd-confirm" style="flex:1;margin:0">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var COLS=["#7f77dd","#1d9e75","#f0c040","#ef9f27","#d85a30","#d4537e","#378add","#888780","#5dcaa5"];
+var FKW=["parag parikh","pp flexi","nasdaq","lic gold","gold etf","btc","bitcoin","midcap","mid cap","sbi contra","contra","quant small","small cap","microcap","invesco","arbitrage"];
+var MS=[
+  {d:"01 Feb 2025",age:28,need:12.82,eq:95,gold:14.5,debt:5,prof:"Very Aggressive"},
+  {d:"22 Mar 2026",age:29,need:40,eq:95,gold:14.5,debt:5,prof:"Very Aggressive"},
+  {d:"01 Feb 2027",age:30,need:59.4,eq:94.5,gold:15,debt:5.5,prof:"Very Aggressive"},
+  {d:"01 Feb 2028",age:31,need:83.5,eq:94,gold:15.5,debt:6,prof:"Aggressive"},
+  {d:"01 Feb 2029",age:32,need:111,eq:93,gold:16,debt:7,prof:"Aggressive"},
+  {d:"01 Feb 2030",age:33,need:144,eq:92.5,gold:16.5,debt:7.5,prof:"Growth"},
+  {d:"01 Feb 2031",age:34,need:182,eq:92.5,gold:17,debt:7.5,prof:"Growth"},
+  {d:"01 Feb 2032",age:35,need:226,eq:92,gold:17.5,debt:8,prof:"Bal.Growth"},
+  {d:"01 Feb 2033",age:36,need:276,eq:90,gold:18,debt:10,prof:"Mod.Balanced"},
+  {d:"01 Feb 2034",age:37,need:334,eq:87,gold:18.5,debt:13,prof:"Moderate"},
+  {d:"01 Feb 2035",age:38,need:400,eq:85,gold:19,debt:15,prof:"Cons.Tilt"},
+  {d:"01 Feb 2036",age:39,need:474,eq:80,gold:19.5,debt:20,prof:"Conservative"},
+  {d:"01 Feb 2037",age:40,need:538,eq:75,gold:20,debt:25,prof:"Pre-FIRE"},
+  {d:"01 Feb 2038",age:41,need:588,eq:70,gold:20.5,debt:30,prof:"FIRE-Ready"},
+  {d:"01 Feb 2039",age:42,need:643,eq:65,gold:21,debt:35,prof:"Capital Pres."},
+  {d:"01 Feb 2040",age:43,need:700,eq:60,gold:21.5,debt:40,prof:"Retirement-Ready"}
+];
+var DM=[
+  {fund:"PP Flexi Cap",inv:764000,nav:86.4,peakNav:94.5,cur:728000,alloc:18.40,target:21.5,gl:-4.71,nti:122710,pe:0.77,er:0.63},
+  {fund:"MO NASDAQ 100",inv:348371,nav:232.6,peakNav:220.79,cur:440000,alloc:11.12,target:16.09,gl:26.30,nti:196674,pe:1.13,er:0.58},
+  {fund:"LIC Gold ETF",inv:345000,nav:128.4,peakNav:114.0,cur:472000,alloc:11.93,target:13.78,gl:36.81,nti:73048,pe:0,er:0.10},
+  {fund:"BTC",inv:219401,nav:6332797,peakNav:10010001,cur:172000,alloc:4.35,target:4.6,gl:-21.60,nti:10012,pe:0,er:0.10},
+  {fund:"MO Midcap",inv:605000,nav:95.6,peakNav:130.66,cur:531000,alloc:13.42,target:14.63,gl:-12.23,nti:47680,pe:1.89,er:0.65},
+  {fund:"SBI Contra",inv:530000,nav:388.4,peakNav:440.47,cur:490000,alloc:12.38,target:14.30,gl:-7.55,nti:75821,pe:0.92,er:0.59},
+  {fund:"Quant Small Cap",inv:628000,nav:245.2,peakNav:306.52,cur:577000,alloc:14.58,target:15.53,gl:-8.12,nti:37291,pe:0.96,er:0.53},
+  {fund:"MO Microcap 250",inv:500000,nav:14.2,peakNav:19.55,cur:434000,alloc:10.97,target:0,gl:-13.20,nti:-434000,pe:1.01,er:0.43},
+  {fund:"Invesco Arbitrage",inv:49672,nav:null,peakNav:0,cur:51466,alloc:1.30,target:0,gl:0,nti:-67913,pe:0,er:0.39}
+];
+var DMON=[
+  {m:"Jan-2024",cur:1481000,inv:1281060,add:0},{m:"Mar-2025",cur:1813000,inv:1951000,add:470000},
+  {m:"Apr-2025",cur:1988000,inv:2087000,add:136000},{m:"May-2025",cur:2782972,inv:2805899,add:718899},
+  {m:"Jun-2025",cur:2835406,inv:2803585,add:0},{m:"Jul-2025",cur:3018505,inv:2954255,add:150670},
+  {m:"Aug-2025",cur:3091795,inv:3049105,add:94850},{m:"Sep-2025",cur:3369948,inv:3186657,add:137552},
+  {m:"Oct-2025",cur:3592448,inv:3334327,add:147670},{m:"Nov-2025",cur:3645448,inv:3418201,add:83874},
+  {m:"Dec-2025",cur:3736448,inv:3500201,add:82000},{m:"Jan-2026",cur:3754805,inv:3649588,add:149387},
+  {m:"Feb-2026",cur:4037503,inv:3951488,add:301900},{m:"Mar-2026",cur:3976918,inv:4013896,add:62408}
+];
+var DT1=[
+  {fund:"MO Midcap",holder:"Rakesh",date:"08-Apr-24",units:17.987,type:"BUY",amt:800,cur:1734,gl:53.86},
+  {fund:"MO Midcap",holder:"Rakesh",date:"04-Dec-24",units:396.965,type:"BUY",amt:50000,cur:38267,gl:-30.66},
+  {fund:"Quant Small Cap",holder:"Rakesh",date:"02-May-24",units:7.212,type:"BUY",amt:2000,cur:1793,gl:-11.55},
+  {fund:"SBI Contra",holder:"Jonisha",date:"05-Mar-24",units:13.616,type:"BUY",amt:5000,cur:5374,gl:6.96},
+  {fund:"PP Flexi Cap",holder:"Jonisha",date:"02-Dec-24",units:171.844,type:"BUY",amt:15000,cur:15088,gl:0.58},
+  {fund:"MO Midcap",holder:"Rakesh",date:"01-Mar-26",units:1902.409,type:"SELL",amt:192626,cur:0,gl:0}
+];
+var DT2=[
+  {fund:"NASDAQ 100",holder:"Rakesh",date:"16-Apr-25",units:199,type:"BUY",amt:32829,cur:45052,gl:27.13},
+  {fund:"PP Flexi Cap",holder:"Jonisha",date:"20-Apr-25",units:57.732,type:"BUY",amt:5000,cur:5069,gl:1.36},
+  {fund:"Quant Small Cap",holder:"Rakesh",date:"02-Jun-25",units:146.525,type:"BUY",amt:40000,cur:36426,gl:-9.81},
+  {fund:"BTC",holder:"Rakesh",date:"19-Jun-25",units:0.00205,type:"BUY",amt:19112,cur:13239,gl:-44.36},
+  {fund:"MO Midcap",holder:"Rakesh",date:"13-Aug-25",units:172.439,type:"BUY",amt:20000,cur:16623,gl:-20.31},
+  {fund:"NASDAQ 100",holder:"Rakesh",date:"05-Mar-26",units:300,type:"BUY",amt:66564,cur:67917,gl:1.99}
+];
+
+var G={token:null,client:null,sid:"",tabs:{m:"Master",t1:"24to25",t2:"25to26",mon:"Monthly update"},isDemo:false,master:[],mon:[],t1:[],t2:[],cl:[],tI:0,tC:0,inv:0,curTxn:"1",charts:{}};
+
+function f(v){if(v===null||v===undefined)return"—";if(G_HIDDEN)return"₹***";var n=v<0;v=Math.abs(v);var s=v>=10000000?(v/10000000).toFixed(2)+" Cr":v>=100000?(v/100000).toFixed(2)+" L":Math.round(v).toLocaleString("en-IN");return(n?"– ":"")+"\u20b9"+s;}
+function fL(v){if(G_HIDDEN)return"₹***";return v>=10000000?"₹"+(v/10000000).toFixed(1)+"Cr":v>=100000?"₹"+(v/100000).toFixed(1)+"L":"₹"+Math.round(v/1000)+"k";}
+function nv(v){if(!v&&v!==0)return 0;return parseFloat(String(v).replace(/[\u20b9,\s%]/g,"").replace("\u2212","-"))||0;}
+function isFund(name){var n=(name||"").toLowerCase();for(var i=0;i<FKW.length;i++){if(n.indexOf(FKW[i])>=0)return true;}return false;}
+function g(id){return document.getElementById(id);}
+function st(id,v){var e=g(id);if(e)e.textContent=v;}
+function kc(id){var c=g(id);if(!c)return;var ex=Chart.getChart(c);if(ex){ex.destroy();}if(G.charts[id]){try{G.charts[id].destroy();}catch(e){}}delete G.charts[id];}
+function toast(msg){var e=g("toast");e.textContent=msg;e.classList.add("show");clearTimeout(window._tt);window._tt=setTimeout(function(){e.classList.remove("show");},3000);}
+
+// AUTH
+g("b-connect").addEventListener("click",function(){
+  var cid=g("i-cid").value.trim(),sid=g("i-sid").value.trim();
+  if(!cid||!sid){showErr("Enter both Client ID and Sheet ID.");return;}
+  G.sid=sid;G.tabs.m=g("t-m").value||"Master";G.tabs.t1=g("t-1").value||"24to25";G.tabs.t2=g("t-2").value||"25to26";G.tabs.mon=g("t-3").value||"Monthly update";
+  g("b-connect").textContent="Loading...";g("b-connect").disabled=true;
+  g("err").style.display="none";
+  if(window.google&&window.google.accounts){doToken(cid);return;}
+  var sc=document.createElement("script");sc.src="https://accounts.google.com/gsi/client";
+  sc.onload=function(){doToken(cid);};
+  sc.onerror=function(){g("b-connect").textContent="Connect & Sign in with Google";g("b-connect").disabled=false;showErr("Could not load Google auth. Open this from your hosted HTTPS URL (Netlify/GitHub Pages).");};
+  document.head.appendChild(sc);
+});
+
+function doToken(cid){
+  try{
+    G.client=google.accounts.oauth2.initTokenClient({client_id:cid,scope:"https://www.googleapis.com/auth/spreadsheets.readonly",
+      callback:function(resp){
+        g("b-connect").textContent="Connect & Sign in with Google";g("b-connect").disabled=false;
+        if(resp.error){showErr("Auth error: "+resp.error+". Check JS Origins & Test Users.");return;}
+        G.token=resp.access_token;
+        bootApp(false);syncAll();
+      }
+    });
+    G.client.requestAccessToken({prompt:"select_account"});
+  }catch(e){g("b-connect").textContent="Connect & Sign in with Google";g("b-connect").disabled=false;showErr("Error: "+e.message);}
+}
+
+function showErr(msg){var e=g("err");e.textContent=msg;e.style.display="block";}
+
+g("b-demo").addEventListener("click",function(){
+  G.isDemo=true;G.master=JSON.parse(JSON.stringify(DM));G.mon=JSON.parse(JSON.stringify(DMON));
+  G.t1=JSON.parse(JSON.stringify(DT1));G.t2=JSON.parse(JSON.stringify(DT2));
+  G.cl=[
+    {fund:"Motilal Oswal Midcap Fund - Direct Plan",holder:"Rakesh",type:"STCL",val:627.78},
+    {fund:"Motilal Oswal Midcap Fund - Direct Plan",holder:"Rakesh",type:"LTCL",val:31708.17},
+    {fund:"Quant Small Cap Fund - Direct Plan",holder:"Rakesh",type:"LTCL",val:24776.21},
+    {fund:"DSP Nifty Smallcap250 Quality 50 Index Fund - Direct Plan",holder:"Jonisha",type:"LTCL",val:8377},
+    {fund:"Motilal Oswal Nifty Microcap 250 Index Fund - Direct Plan",holder:"Jonisha",type:"LTCL",val:16191}
+  ];G.tI=4013896;G.tC=3976918;G.inv=61323;
+  bootApp(true);renderAll();
+});
+
+function bootApp(demo){
+  G_HIDDEN=true;
+  g("auth").style.display="none";g("app").style.display="flex";
+  g("badge").textContent=demo?"Demo Data":"Live Sheet";
+  var days=Math.round((new Date("2040-02-01")-new Date())/864e5);
+  st("m-days",days.toLocaleString("en-IN"));
+  updateHideBtn();
+  patchStaticAmounts();
+}
+
+g("b-out").addEventListener("click",doSignOut);
+
+g("b-sync").addEventListener("click",syncAll);
+
+// --- HIDE / UNHIDE feature ---
+var G_HIDDEN=false;
+function maskAmt(s){
+  // Mask any string that contains a rupee amount or looks like financial data
+  if(!G_HIDDEN)return s;
+  // Replace patterns like ₹1,23,456 / ₹12.34 Cr / ₹45.6 L
+  return String(s).replace(/₹[\d,.\s]*(Cr|L)?/g,"₹***")
+                  .replace(/\+[\d,.]+\s*(Cr|L)?(?=%|$)/g,"***")
+                  .replace(/–[\d,.]+\s*(Cr|L)?/g,"–***");
+}
+function maskNum(v){
+  // Mask a raw numeric display (NAV, units etc) - only mask if it looks like money
+  return G_HIDDEN?"***":v;
+}
+var PWD_CORRECT="01021997";
+var _pwdPendingAction=null; // "hide" or "unhide"
+
+function showPwdModal(action){
+  _pwdPendingAction=action;
+  var isHide=action==="hide";
+  g("pwd-icon").textContent=isHide?"🔒":"🔓";
+  g("pwd-title").textContent=isHide?"Hide Amounts":"Unhide Amounts";
+  g("pwd-sub").textContent="Enter password to "+(isHide?"mask":"reveal")+" all financial data";
+  g("pwd-input").value="";
+  g("pwd-err").textContent="";
+  g("pwd-overlay").classList.add("show");
+  setTimeout(function(){g("pwd-input").focus();},100);
+}
+function closePwdModal(){
+  g("pwd-overlay").classList.remove("show");
+  g("pwd-input").value="";
+  g("pwd-err").textContent="";
+  _pwdPendingAction=null;
+}
+function doSignOut(){
+  closePwdModal();
+  if(G.token&&window.google)try{google.accounts.oauth2.revoke(G.token,function(){});}catch(e){}
+  G.token=null;G.isDemo=false;G.master=[];G_HIDDEN=false;
+  updateHideBtn();
+  g("auth").style.display="flex";g("app").style.display="none";
+  Object.keys(G.charts).forEach(function(k){try{G.charts[k].destroy();}catch(e){}});G.charts={};
+}
+function confirmPwd(){
+  var entered=g("pwd-input").value.trim();
+  if(entered===PWD_CORRECT){
+    var action=_pwdPendingAction;
+    closePwdModal();
+    G_HIDDEN=(action==="hide");
+    updateHideBtn();
+    applyHide();
+  } else {
+    g("pwd-err").textContent="Wrong password. Signing out...";
+    g("pwd-input").value="";
+    setTimeout(doSignOut,1200);
+  }
+}
+
+function updateHideBtn(){
+  var btn=g("b-hide");
+  if(G_HIDDEN){
+    btn.textContent="🔓 Unhide";
+    btn.classList.add("active");
+  } else {
+    btn.textContent="🔒 Hide";
+    btn.classList.remove("active");
+  }
+}
+
+function patchStaticAmounts(){
+  // Patch hardcoded ₹ strings in HTML that bypass f()/fL()
+  var mask=G_HIDDEN;
+  var el;
+  el=g("m-fp-sub");      if(el)el.textContent=mask?"of ₹*** target":"of ₹7 Cr target";
+  el=g("fp-target");     if(el)el.textContent=mask?"₹***":"₹7 Crore";
+  el=g("fp-target-sub"); if(el)el.textContent=mask?"25× ₹*** annual":"25× ₹28L annual";
+  el=g("fp-sip");        if(el)el.textContent=mask?"₹***":"₹1,12,000";
+}
+function applyHide(){
+  renderAll();
+  patchStaticAmounts();
+}
+
+// Override the f() formatter to respect hidden state
+// f() and fL() have G_HIDDEN check built-in
+
+g("b-hide").addEventListener("click",function(){
+  showPwdModal(G_HIDDEN?"unhide":"hide");
+});
+g("pwd-cancel").addEventListener("click",closePwdModal);
+g("pwd-confirm").addEventListener("click",confirmPwd);
+g("pwd-input").addEventListener("keydown",function(e){
+  if(e.key==="Enter")confirmPwd();
+  if(e.key==="Escape")closePwdModal();
+});
+// Close on overlay click
+g("pwd-overlay").addEventListener("click",function(e){
+  if(e.target===g("pwd-overlay"))closePwdModal();
+});
+
+// TABS
+document.querySelectorAll(".nb").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    document.querySelectorAll(".nb").forEach(function(b){b.classList.remove("on");});
+    btn.classList.add("on");
+    var tabs=["dashboard","holdings","transactions","monthly","fire","rebalance"];
+    tabs.forEach(function(t){var el=g("tab-"+t);if(el)el.style.display=t===btn.dataset.t?"":"none";});
+    if(btn.dataset.t==="transactions")renderTxn();
+  });
+});
+
+g("btx1").addEventListener("click",function(){G.curTxn="1";g("btx1").style.cssText="border-color:#7f77dd;color:#7f77dd";g("btx2").style.cssText="";renderTxn();});
+g("btx2").addEventListener("click",function(){G.curTxn="2";g("btx2").style.cssText="border-color:#7f77dd;color:#7f77dd";g("btx1").style.cssText="";renderTxn();});
+
+// SYNC
+async function syncAll(){
+  if(G.isDemo){renderAll();return;}
+  if(!G.token){toast("Not signed in");return;}
+  g("b-sync").textContent="Syncing...";
+  try{
+    var ranges=[G.tabs.m+"!A2:AH30",G.tabs.m+"!B20",G.tabs.m+"!E20",G.tabs.m+"!E38",G.tabs.mon+"!A2:F60",G.tabs.t1+"!A1:H300",G.tabs.t2+"!B1:H300"];
+    var q=ranges.map(function(r){return"ranges="+encodeURIComponent(r);}).join("&");
+    var res=await fetch("https://sheets.googleapis.com/v4/spreadsheets/"+G.sid+"/values:batchGet?"+q,{headers:{Authorization:"Bearer "+G.token}});
+    if(res.status===401){G.client.requestAccessToken({prompt:""});toast("Token expired, refreshing...");g("b-sync").textContent="\u21b3 Sync";return;}
+    if(!res.ok)throw new Error(await res.text());
+    var json=await res.json();
+    var vr=(json.valueRanges||[]).map(function(v){return v.values||[];});
+    var mr=vr[0],b20=vr[1],e20=vr[2],e38=vr[3],mon=vr[4],r1=vr[5],r2=vr[6];
+    var allM=mr.filter(function(r){return r[0]&&r[0].trim()&&nv(r[4])>0;}).map(function(r){
+      return{fund:r[0],inv:nv(r[1]),nav:nv(r[2]),alloc:nv(r[3]),cur:nv(r[4]),gl:nv(r[5]),nti:nv(r[11]),target:nv(r[9]),peakNav:nv(r[18]),pe:nv(r[22]),er:nv(r[23])};
+    });
+    var sumC=allM.reduce(function(s,h){return s+h.cur;},0)||1;
+    var avgA=allM.length?allM.reduce(function(s,h){return s+h.alloc;},0)/allM.length:0;
+    if(avgA>50)allM=allM.map(function(h){return Object.assign({},h,{alloc:+(h.cur/sumC*100).toFixed(2)});});
+    G.master=allM.filter(function(h){return isFund(h.fund);});
+    G.tI=nv((b20[0]||[])[0]);G.tC=nv((e20[0]||[])[0]);G.inv=nv((e38[0]||[])[0]);
+    G.mon=mon.filter(function(r){return r[0]&&r[1]&&nv(r[1])>0;}).map(function(r){return{m:r[0],cur:nv(r[1]),inv:nv(r[2]),add:nv(r[4])};});
+    G.t1=parseTxns(r1);G.t2=parseTxns(r2);G.cl=parseCapLoss(r1);
+    g("lsync").textContent="Last synced: "+new Date().toLocaleTimeString();
+    renderAll();toast("Synced \u2713 \u2014 "+G.master.length+" funds");
+  }catch(e){toast("Sync failed: "+e.message);}
+  g("b-sync").textContent="\u21b3 Sync";
+}
+
+function isDate(s){
+  if(!s)return false;
+  s=String(s).trim();
+  return /\d{1,2}-[A-Za-z]{3}-\d{2,4}/.test(s)||/\d{1,2}\/\d{1,2}\/\d{2,4}/.test(s);
+}
+function isFundName(s){
+  if(!s||String(s).trim().length<4)return false;
+  var l=String(s).toLowerCase();
+  return l.indexOf("fund")>=0||l.indexOf(" etf")>=0||l.indexOf("btc")>=0||l.indexOf("ixus")>=0||l.indexOf("nasdaq")>=0||l.indexOf("parag")>=0||l.indexOf("quant")>=0||l.indexOf("microcap")>=0||l.indexOf("midcap")>=0||l.indexOf("nifty")>=0||l.indexOf("contra")>=0||l.indexOf("gold etf")>=0||l.indexOf("hdfc")>=0||l.indexOf("dsp")>=0||l.indexOf("motilal")>=0||l.indexOf("sbi")>=0||l.indexOf("lic gold")>=0||l.indexOf("invesco")>=0||l.indexOf("oswal")>=0;
+}
+function isHolderName(s){
+  var l=String(s||"").trim().toLowerCase();
+  return l==="jonisha"||l==="rakesh";
+}
+function parseTxns(rows){
+  // t1 (A1:H300): r[0]=A(label/empty), r[1]=B(NAV/amount), r[2]=C(DATE), r[3]=D(units), r[4]=E(BUY), r[5]=F(SELL), r[6]=G(cur), r[7]=H(gl%)
+  // t2 (B1:H300): r[0]=B(holder/fund/NAV),                  r[1]=C(DATE), r[2]=D(units), r[3]=E(BUY), r[4]=F(SELL), r[5]=G(cur), r[6]=H(gl%)
+  // Detection: if r[2] is a date -> t1 format; if r[1] is a date -> t2 format
+  var out=[],fund="",holder="";
+  rows.forEach(function(r){
+    var c0=String(r[0]||"").trim();
+    var c1=String(r[1]||"").trim();
+    var c2=String(r[2]||"").trim();
+
+    // Skip truly empty rows
+    if(!c0&&!c1&&!c2)return;
+
+    // --- Holder detection (same position in both t1 and t2) ---
+    // t1: r[0]=empty, r[1]="Jonisha"/"Rakesh"
+    if(isHolderName(c1)&&!isDate(c1)&&c0===""){holder=c1;fund="";return;}
+    // t1+t2: r[0]="Jonisha"/"Rakesh" (and r[1] may be fund name)
+    if(isHolderName(c0)){holder=c0;if(isFundName(c1))fund=c1;return;}
+
+    // --- Fund name detection ---
+    // t1: r[1]=fund_name, r[2]="Date" (literal header)
+    if(isFundName(c1)&&!isDate(c1)&&!isHolderName(c1)){fund=c1;return;}
+    // t2: r[0]=fund_name, r[1]=NAV number (not a date, not a fund name)
+    if(isFundName(c0)&&!isDate(c0)&&!isHolderName(c0)){fund=c0;return;}
+
+    // --- Transaction row detection ---
+    if(isDate(c2)&&c2!=="Date"){
+      // t1 format: date in r[2]
+      var units=parseFloat(String(r[3]||"").replace(/[\u20b9,]/g,""))||0;
+      var buyAmt=nv(r[4]);
+      var sellAmt=nv(r[5]);
+      var cur=nv(r[6]);
+      var gl=parseFloat(String(r[7]||"").replace(/[%\s]/g,""))||0;
+      var isSell=(units<0)||(sellAmt>0&&(buyAmt===0||sellAmt>buyAmt/2));
+      if(!fund)return;
+      out.push({fund:fund,holder:holder,date:c2,units:Math.abs(units),type:isSell?"SELL":"BUY",amt:isSell?sellAmt:buyAmt,cur:cur,gl:gl});
+    } else if(isDate(c1)&&c1!=="Date"){
+      // t2 format: date in r[1]
+      var units2=parseFloat(c2.replace(/[\u20b9,]/g,""))||0;
+      var buyAmt2=nv(r[3]);
+      var sellAmt2=nv(r[4]);
+      var cur2=nv(r[5]);
+      var gl2=parseFloat(String(r[6]||"").replace(/[%\s]/g,""))||0;
+      var isSell2=(units2<0)||(sellAmt2>0&&(buyAmt2===0||sellAmt2>buyAmt2/2));
+      if(!fund)return;
+      out.push({fund:fund,holder:holder,date:c1,units:Math.abs(units2),type:isSell2?"SELL":"BUY",amt:isSell2?sellAmt2:buyAmt2,cur:cur2,gl:gl2});
+    }
+  });return out;
+}
+function parseCapLoss(rows){
+  // Only called for t1 (A1:G300)
+  // r[0]=A, r[1]=B, r[2]=C
+  // Holder row:  r[0]="", r[1]="Rakesh"  OR  r[0]="Rakesh"/"Jonisha", r[1]=fund_name
+  // Fund header: r[0]="", r[1]=fund_name, r[2]="Date"
+  // STCL row:    r[0]="STCL", r[1]=value
+  // LTCL row:    r[0]="LTCL", r[1]=value
+  var out=[],fund="",holder="";
+  rows.forEach(function(r){
+    var c0=String(r[0]||"").trim();
+    var c1=String(r[1]||"").trim();
+    var c0l=c0.toLowerCase();
+
+    // STCL/LTCL first
+    if(c0l==="stcl"){
+      var v=parseFloat(c1.replace(/[\u20b9,\-]/g,""))||0;
+      if(v&&fund)out.push({fund:fund,holder:holder,type:"STCL",val:v});
+      return;
+    }
+    if(c0l==="ltcl"){
+      var v2=parseFloat(c1.replace(/[\u20b9,\-]/g,""))||0;
+      if(v2&&fund)out.push({fund:fund,holder:holder,type:"LTCL",val:v2});
+      return;
+    }
+    // Holder: r[0]=empty, r[1]=holder name
+    if(isHolderName(c1)&&c0===""){if(holder!==c1)fund="";holder=c1;return;}
+    // Holder: r[0]=holder name (with optional fund in r[1])
+    if(isHolderName(c0)){holder=c0;if(isFundName(c1))fund=c1;return;}
+    // Fund name in r[1]
+    if(isFundName(c1)&&!isDate(c1)&&!isHolderName(c1)){fund=c1;return;}
+    // Fund name in r[0] (fallback)
+    if(isFundName(c0)&&!isHolderName(c0)&&c0l!=="stcl"&&c0l!=="ltcl"){fund=c0;return;}
+  });
+  return out;
+}
+
+
+function renderAll(){renderDash();renderHoldings();renderTxn();renderMonthly();renderFIRE();renderRebalance();}
+
+function renderDash(){
+  var m=G.master,tI=G.tI,tC=G.tC;
+  if(!m.length)return;
+  var pl=tC-tI,plp=tI>0?pl/tI*100:0,fp=tC/70000000*100,cL=tC/100000;
+  st("m-inv",f(tI));st("m-cur",f(tC));
+  g("m-cur").className="mv "+(tC>=tI?"pos":"neg");
+  st("m-pl",(pl>=0?"+ ":"– ")+f(Math.abs(pl)));
+  g("m-pl").className="mv "+(pl>=0?"pos":"neg");
+  st("m-plp",(plp>=0?"+":"")+plp.toFixed(2)+"%");
+  st("m-fp",fp.toFixed(1)+"%");
+  var nxt=MS.filter(function(x){return x.need>cL;})[0];
+  if(nxt){st("m-nm",G_HIDDEN?"₹***":nxt.need>=100?"₹"+(nxt.need/100).toFixed(2)+" Cr":"₹"+nxt.need+"L");st("m-nms",nxt.d+" \u00b7 age "+nxt.age);}
+
+  var mf=m.filter(function(h){return h.cur>0;});
+  var totC=mf.reduce(function(s,h){return s+h.cur;},0)||1;
+  var aps=mf.map(function(h){return h.alloc>0.1&&h.alloc<=100?+h.alloc.toFixed(2):+(h.cur/totC*100).toFixed(2);});
+  kc("cAlloc");G.charts.alloc=new Chart(g("cAlloc"),{type:"doughnut",data:{labels:mf.map(function(h){return h.fund;}),datasets:[{data:aps,backgroundColor:COLS,borderWidth:1,borderColor:"#17171e"}]},options:{responsive:true,maintainAspectRatio:false,cutout:"62%",plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return[" "+c.label,"  "+aps[c.dataIndex].toFixed(1)+"%","  "+fL(mf[c.dataIndex].cur)];}}}}}});
+  var leg=g("aleg");leg.innerHTML="";mf.forEach(function(h,i){var d=document.createElement("div");d.className="li";d.innerHTML='<div class="ld" style="background:'+COLS[i%COLS.length]+'"></div><span>'+h.fund.split(" ").slice(0,2).join(" ")+"</span>";leg.appendChild(d);});
+
+  var pd=m.filter(function(h){return h.cur>0;}).map(function(h){return{h:h,g:h.gl!==0?h.gl:(h.inv>0?+((h.cur-h.inv)/h.inv*100).toFixed(2):0)};});
+  pd.sort(function(a,b){return b.g-a.g;});
+  var mn=pd.length?Math.min.apply(null,pd.map(function(x){return x.g;}))-3:-10;
+  var mx=pd.length?Math.max.apply(null,pd.map(function(x){return x.g;}))+3:10;
+  kc("cPerf");G.charts.perf=new Chart(g("cPerf"),{type:"bar",data:{labels:pd.map(function(x){return x.h.fund.split(" ").slice(0,2).join(" ");}),datasets:[{data:pd.map(function(x){return x.g;}),backgroundColor:pd.map(function(x){return x.g>=0?"rgba(29,158,117,.75)":"rgba(226,75,74,.75)";}),borderRadius:3}]},options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{min:mn,max:mx,ticks:{color:"#6b6979",font:{size:9},callback:function(v){return v+"%";}},grid:{color:"rgba(255,255,255,.05)"}},y:{ticks:{color:"#9b99aa",font:{size:9}},grid:{display:false}}}}});
+
+  var mon=G.mon;
+  kc("cGrowth");
+  if(mon.length){G.charts.growth=new Chart(g("cGrowth"),{type:"line",data:{labels:mon.map(function(r){return r.m;}),datasets:[{label:"Current",data:mon.map(function(r){return r.cur;}),borderColor:"#7f77dd",backgroundColor:"rgba(127,119,221,.08)",fill:true,tension:.3,pointRadius:2,borderWidth:2},{label:"Invested",data:mon.map(function(r){return r.inv>0?r.inv:null;}),borderColor:"#1d9e75",tension:.3,pointRadius:2,borderWidth:1.5,borderDash:[4,3],spanGaps:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:"#6b6979",font:{size:10},maxRotation:45,autoSkip:true,maxTicksLimit:14},grid:{color:"rgba(255,255,255,.04)"}},y:{ticks:{color:"#6b6979",font:{size:10},callback:function(v){return fL(v);}},grid:{color:"rgba(255,255,255,.04)"}}}}}); }
+
+  var fb=g("fire-bars");fb.innerHTML="";
+  MS.forEach(function(x,i){
+    var done=cL>=x.need,pct=Math.min(100,cL/x.need*100),isNow=i===1;
+        var nStr=G_HIDDEN?"\u20b9***":(x.need>=100?"\u20b9"+(x.need/100).toFixed(2)+" Cr":"\u20b9"+x.need+"L");
+    var cStr=done?"\u2713 Done":G_HIDDEN?"\u20b9*** / "+nStr:("\u20b9"+(cL>=100?(cL/100).toFixed(2)+" Cr":cL.toFixed(1)+"L")+" / "+nStr);
+    var bc=done?"#1d9e75":isNow?"#7f77dd":"#534ab7",lc=done?"#1d9e75":isNow?"#7f77dd":"#9b99aa";
+    var row=document.createElement("div");row.className="bar-r";
+    row.innerHTML='<div class="bar-m"><span style="color:'+lc+';font-weight:'+(done||isNow?600:400)+'">'+x.d+" \u00b7 age "+x.age+(isNow?" \u2190 you are here":"")+'</span><span style="color:'+lc+'">'+cStr+" <strong>"+pct.toFixed(1)+"%</strong></span></div>"+'<div class="bar-t"><div class="bar-f" style="width:'+pct.toFixed(1)+"%;background:"+bc+'"></div></div>';
+    fb.appendChild(row);
+  });
+}
+
+function renderHoldings(){
+  var m=G.master,tI=G.tI,tC=G.tC,tpl=tI>0?(tC-tI)/tI*100:0;
+  var tb=g("tb-h");tb.innerHTML="";
+  m.forEach(function(h){
+    var gl=h.inv>0?(h.cur-h.inv)/h.inv*100:0,adj=h.alloc-h.target;
+    var hasPk=h.peakNav>0&&h.nav>0,nvp=hasPk?(h.nav-h.peakNav)/h.peakNav*100:null;
+    var tr=document.createElement("tr");
+    tr.innerHTML="<td>"+h.fund+"</td><td>"+f(h.inv)+"</td><td>"+(h.nav?h.nav.toLocaleString("en-IN"):"—")+"</td>"+"<td style='color:#ef9f27'>"+(h.peakNav&&h.peakNav>0?h.peakNav.toLocaleString("en-IN"):"—")+"</td>"+"<td style='color:"+(nvp===null?"#9b99aa":nvp>=0?"#1d9e75":"#e24b4a")+"'>"+(nvp===null?"—":(nvp>=0?"+":"")+nvp.toFixed(1)+"%")+"</td>"+"<td>"+f(h.cur)+"</td>"+"<td style='color:"+(gl>=0?"#1d9e75":"#e24b4a")+"'>"+(gl>=0?"+":"")+gl.toFixed(2)+"%</td>"+"<td>"+h.alloc.toFixed(2)+"%</td><td>"+h.target+"%</td>"+"<td style='color:"+(adj>2?"#e24b4a":adj<-2?"#1d9e75":"#ef9f27")+"'>"+(adj>0?"+":"")+adj.toFixed(2)+"%</td>"+"<td>"+h.er.toFixed(2)+"%</td>";
+    tb.appendChild(tr);
+  });
+  var tf=g("tf-h");tf.innerHTML="<tr style='font-weight:600;border-top:2px solid #3a3a48'><td>Total</td><td>"+f(tI)+"</td><td>—</td><td>—</td><td>—</td><td>"+f(tC)+"</td><td style='color:"+(tpl>=0?"#1d9e75":"#e24b4a")+"'>"+(tpl>=0?"+":"")+tpl.toFixed(2)+"%</td><td>100%</td><td>—</td><td>—</td><td>—</td></tr>";
+}
+
+function renderTxn(){
+  var data=G.curTxn==="1"?G.t1:G.t2,is1=G.curTxn==="1";
+  var bys=data.filter(function(t){return t.type==="BUY";}),sls=data.filter(function(t){return t.type==="SELL";});
+  var tB=bys.reduce(function(s,t){return s+(t.amt||0);},0),tS=sls.reduce(function(s,t){return s+(t.amt||0);},0);
+  var cl=G.cl,tSTCL=cl.filter(function(x){return x.type==="STCL";}).reduce(function(s,x){return s+x.val;},0);
+  var tLTCL=cl.filter(function(x){return x.type==="LTCL";}).reduce(function(s,x){return s+x.val;},0);
+  g("txn-title").textContent="FY "+(is1?"2024\u201325":"2025\u201326")+" \u00b7 "+data.length+" transactions";
+  var mc=g("txn-mc");mc.innerHTML="";
+  var cards=[["Bought",f(tB),bys.length+" txns","#1d9e75"],["Sold",f(tS),sls.length+" txns","#e24b4a"],["Net deployed",f(tB-tS),"Buy\u2212Sell",""]];
+  if(is1&&tSTCL)cards.push(["Total STCL",f(Math.abs(tSTCL)),"Short term loss","#e24b4a"]);
+  if(is1&&tLTCL)cards.push(["Total LTCL",f(Math.abs(tLTCL)),"Long term loss","#e24b4a"]);
+  cards.forEach(function(c){var d=document.createElement("div");d.className="mc";d.innerHTML='<div class="ml">'+c[0]+'</div><div class="mv" style="color:'+(c[3]||"#e8e6f0")+'">'+c[1]+'</div><div class="ms">'+c[2]+"</div>";mc.appendChild(d);});
+
+  var bf={};bys.forEach(function(t){var k=t.fund.split(" ").slice(0,2).join(" ");bf[k]=(bf[k]||0)+t.amt;});
+  kc("cTxn");if(Object.keys(bf).length)G.charts.txn=new Chart(g("cTxn"),{type:"bar",data:{labels:Object.keys(bf),datasets:[{data:Object.values(bf),backgroundColor:COLS,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:"#6b6979",font:{size:9},maxRotation:30},grid:{display:false}},y:{ticks:{color:"#6b6979",font:{size:10},callback:function(v){return"\u20b9"+Math.round(v/1000)+"k";}},grid:{color:"rgba(255,255,255,.04)"}}}}});
+
+  var capEl=g("cap-loss");capEl.innerHTML="";
+  if(is1&&cl.length){
+    var holders=[];cl.forEach(function(x){if(holders.indexOf(x.holder)<0)holders.push(x.holder);});
+    var hd=document.createElement("div");hd.style.cssText="margin-bottom:14px";
+    hd.innerHTML="<div style='font-weight:600;font-size:13px;margin-bottom:10px'>Capital loss \u2014 FY 2024\u201325</div>";
+    holders.forEach(function(h){if(!h)return;
+      var hf=cl.filter(function(x){return x.holder===h;});
+      var hs=hf.filter(function(x){return x.type==="STCL";}).reduce(function(s,x){return s+x.val;},0);
+      var hl=hf.filter(function(x){return x.type==="LTCL";}).reduce(function(s,x){return s+x.val;},0);
+      var rows=hf.map(function(ff){return"<tr><td style='color:#e8e6f0'>"+ff.fund+"</td><td><span style='background:"+(ff.type==="STCL"?"#2e2010":"#3a1515")+";color:"+(ff.type==="STCL"?"#fac775":"#f09595")+";font-size:10px;padding:2px 6px;border-radius:3px'>"+ff.type+"</span></td><td style='color:#e24b4a;text-align:right'>"+f(Math.abs(ff.val))+"</td></tr>";}).join("");
+      var sec=document.createElement("div");sec.style.cssText="background:#1e1e28;border-radius:8px;padding:12px 14px;margin-bottom:10px;border-left:3px solid #a32d2d";
+      sec.innerHTML="<div style='display:flex;justify-content:space-between;margin-bottom:8px'><span style='font-weight:600;color:#e8e6f0'>"+h+"</span><span style='font-size:12px;color:#9b99aa'>STCL: <span style='color:#e24b4a'>"+f(Math.abs(hs))+"</span> | LTCL: <span style='color:#e24b4a'>"+f(Math.abs(hl))+"</span></span></div><table style='width:100%;border-collapse:collapse'><thead><tr><th style='font-size:11px;color:#6b6979;padding:5px 8px;border-bottom:1px solid #2e2e3a'>Fund</th><th style='font-size:11px;color:#6b6979;padding:5px 8px;border-bottom:1px solid #2e2e3a'>Type</th><th style='font-size:11px;color:#6b6979;padding:5px 8px;border-bottom:1px solid #2e2e3a;text-align:right'>Amount</th></tr></thead><tbody>"+rows+"</tbody></table>";
+      hd.appendChild(sec);
+    });
+    capEl.appendChild(hd);
+  }
+
+  var tb=g("tb-txn");tb.innerHTML="";
+  data.forEach(function(t){var tr=document.createElement("tr");tr.innerHTML="<td style='color:#e8e6f0;font-weight:500'>"+t.fund+"</td><td>"+t.date+"</td><td><span style='background:"+(t.type==="BUY"?"#0e2e20":"#3a1515")+";color:"+(t.type==="BUY"?"#9fe1cb":"#f09595")+";font-size:10px;padding:2px 6px;border-radius:3px'>"+t.type+"</span></td><td>"+(t.units?t.units.toFixed(3):"—")+"</td><td>"+f(t.amt)+"</td><td>"+(t.cur?f(t.cur):"—")+"</td><td style='color:"+(t.gl>0?"#1d9e75":t.gl<0?"#e24b4a":"#9b99aa")+"'>"+(t.gl?t.gl.toFixed(2)+"%":"—")+"</td>";tb.appendChild(tr);});
+}
+
+function renderMonthly(){
+  var mon=G.mon,wb=mon.filter(function(r){return r.inv>0&&r.cur>0;});
+  kc("cMPL");if(wb.length)G.charts.mpl=new Chart(g("cMPL"),{type:"bar",data:{labels:wb.map(function(r){return r.m;}),datasets:[{data:wb.map(function(r){return r.cur-r.inv;}),backgroundColor:wb.map(function(r){return r.cur>=r.inv?"rgba(29,158,117,.7)":"rgba(226,75,74,.7)";}),borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:"#6b6979",font:{size:10},maxRotation:45},grid:{display:false}},y:{ticks:{color:"#6b6979",font:{size:10},callback:function(v){return(v>=0?"+":"")+Math.round(v/1000)+"k";}},grid:{color:"rgba(255,255,255,.04)"}}}}});
+  var tb=g("tb-mon");tb.innerHTML="";
+  mon.forEach(function(r){var pl=r.inv>0?r.cur-r.inv:null,plp=pl&&r.inv?pl/r.inv*100:null;var tr=document.createElement("tr");tr.innerHTML="<td style='color:#e8e6f0;font-weight:500'>"+r.m+"</td><td>"+f(r.cur)+"</td><td>"+(r.inv>0?f(r.inv):"—")+"</td><td style='color:"+(pl>0?"#1d9e75":pl<0?"#e24b4a":"#9b99aa")+"'>"+(pl?(pl>=0?"+ ":"– ")+f(Math.abs(pl)):"—")+"</td><td style='color:"+(plp>0?"#1d9e75":plp<0?"#e24b4a":"#9b99aa")+"'>"+(plp?plp.toFixed(2)+"%":"—")+"</td><td style='color:#1d9e75'>"+(r.add&&r.add>0?"+"+f(r.add):"—")+"</td>";tb.appendChild(tr);});
+}
+
+function renderFIRE(){
+  var cL=G.tC/100000,SIP=1.12;
+  var p10=[cL],p12=[cL],p15=[cL],c10=cL,c12=cL,c15=cL;
+  [10.3,12,12,12,12,12,12,12,12,12,12,12,12,12,12].forEach(function(mo){c10=c10*(1+0.10*(mo/12))+SIP*mo;c12=c12*(1+0.12*(mo/12))+SIP*mo;c15=c15*(1+0.15*(mo/12))+SIP*mo;p10.push(+c10.toFixed(2));p12.push(+c12.toFixed(2));p15.push(+c15.toFixed(2));});
+  kc("cFire");G.charts.fire=new Chart(g("cFire"),{type:"line",data:{labels:MS.map(function(x){return x.d.replace("01 ","");}),datasets:[{label:"Required",data:MS.map(function(x){return x.need;}),borderColor:"#e24b4a",borderWidth:2,borderDash:[4,3],pointRadius:4,pointBackgroundColor:"#e24b4a",tension:.3,fill:false},{label:"@10%",data:p10,borderColor:"#ef9f27",tension:.4,pointRadius:2,borderWidth:1.5,borderDash:[3,3],fill:false},{label:"@12%",data:p12,borderColor:"#7f77dd",backgroundColor:"rgba(127,119,221,.1)",fill:true,tension:.4,pointRadius:2,borderWidth:2},{label:"@15%",data:p15,borderColor:"#1d9e75",tension:.4,pointRadius:2,borderWidth:1.5,borderDash:[2,2],fill:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:"#9b99aa",font:{size:11},boxWidth:12}}},scales:{x:{ticks:{color:"#6b6979",font:{size:9},maxRotation:45},grid:{color:"rgba(255,255,255,.04)"}},y:{ticks:{color:"#6b6979",font:{size:10},callback:function(v){return v>=100?"\u20b9"+(v/100).toFixed(1)+"Cr":"\u20b9"+v+"L";}},grid:{color:"rgba(255,255,255,.04)"}}}}});
+  function fL2(v){var s=v>=100?"\u20b9"+(v/100).toFixed(2)+" Cr":"\u20b9"+v.toFixed(1)+"L";return G_HIDDEN?s.replace(/[\u20b9₹][\d.,\s]+(Cr|L)?/g,"\u20b9***"):s;}
+  var tb=g("tb-fire");tb.innerHTML="";
+  MS.forEach(function(x,i){var pr10=p10[i]||0,pr12=p12[i]||0,pr15=p15[i]||0,on=cL>=x.need,isN=i===1,isF=i===15;var bc=x.age<=32?"#3a1515":x.age<=37?"#2e2010":"#0e2e20",tc=x.age<=32?"#f09595":x.age<=37?"#fac775":"#9fe1cb";var tr=document.createElement("tr");if(isF)tr.style.background="#0d2818";if(isN)tr.style.background="#0d1c38";tr.innerHTML="<td style='color:#e8e6f0;font-weight:500'>"+x.d+"</td><td>"+x.age+"</td><td style='color:#e8e6f0;font-weight:600'>"+fL2(x.need)+"</td><td style='color:"+(pr10>=x.need?"#1d9e75":"#ef9f27")+"'>"+fL2(pr10)+"</td><td style='color:"+(pr12>=x.need?"#1d9e75":"#ef9f27")+"'>"+fL2(pr12)+"</td><td style='color:"+(pr15>=x.need?"#1d9e75":"#5dcaa5")+"'>"+fL2(pr15)+"</td><td><span style='background:"+(i===0?"#25252f":isN?"#0e1e3a":on?"#0e2e20":"#25252f")+";color:"+(i===0?"#9b99aa":isN?"#b5d4f4":on?"#9fe1cb":"#9b99aa")+";font-size:10px;padding:2px 6px;border-radius:3px'>"+(i===0?"Historical":isN?"You are here":on?"\u2713 Done":"Upcoming")+"</span></td><td>"+x.eq+"%</td><td>"+x.gold+"%</td><td>"+x.debt+"%</td><td><span style='background:"+bc+";color:"+tc+";font-size:10px;padding:2px 6px;border-radius:3px'>"+x.prof+"</span></td>";tb.appendChild(tr);});
+}
+
+function renderRebalance(){
+  var m=G.master;if(!m.length)return;
+  var tC=G.tC,inv=G.inv;
+  var over=m.filter(function(h){return h.alloc-h.target>2;}).length;
+  var under=m.filter(function(h){return h.target-h.alloc>2;}).length;
+  st("r-inv",f(inv));st("r-tot",f(tC));
+  st("r-over",over+" fund"+(over!==1?"s":""));
+  st("r-under",under+" fund"+(under!==1?"s":""));
+  var rl=g("reb-list");rl.innerHTML="";
+  m.forEach(function(h){var adj=h.alloc-h.target,isOver=adj>2,isUnder=adj<-2;var action=isOver?"\u2193 Reduce / stop SIP":isUnder?"\u2191 Increase SIP":"\u2713 On target";var ac=isOver?"#e24b4a":isUnder?"#1d9e75":"#6b6979",bl=isOver?"#e24b4a":isUnder?"#1d9e75":"#2e2e3a";var amt=h.nti,amtHTML=amt===0?"—":amt>0?"<span style='color:#1d9e75'>+ "+f(Math.abs(amt))+"</span>":"<span style='color:#e24b4a'>\u2013 "+f(Math.abs(amt))+"</span>";var hasPE=h.pe>0,peBg=!hasPE?null:h.pe>1.2?"#3a1515":h.pe>1.0?"#2e2010":"#0e2e20",peClr=!hasPE?null:h.pe>1.2?"#f09595":h.pe>1.0?"#fac775":"#9fe1cb";var div=document.createElement("div");div.className="rc";div.style.borderLeft="3px solid "+bl;div.style.borderRadius="0 6px 6px 0";div.innerHTML="<div style='flex:1;min-width:0'><div style='display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:4px'><span style='font-size:13px;font-weight:500;color:#e8e6f0'>"+h.fund+"</span>"+(hasPE?"<span style='background:"+peBg+";color:"+peClr+";font-size:10px;padding:2px 7px;border-radius:3px;font-weight:600'>PE "+h.pe.toFixed(2)+"</span>":"")+"</div><div style='display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:#9b99aa'><span>Current: <strong style='color:#e8e6f0'>"+h.alloc.toFixed(1)+"%</strong></span><span>Target: <strong style='color:#e8e6f0'>"+h.target+"%</strong></span><span>Dev: <strong style='color:"+ac+"'>"+(adj>0?"+":"")+adj.toFixed(1)+"%</strong></span><span>Amount: <strong>"+amtHTML+"</strong></span></div></div><div style='font-size:12px;font-weight:500;color:"+ac+";text-align:right;min-width:120px;padding-left:8px;white-space:nowrap'>"+action+"</div>";rl.appendChild(div);});
+  kc("cReb");G.charts.reb=new Chart(g("cReb"),{type:"bar",data:{labels:m.map(function(h){return h.fund.split(" ").slice(0,2).join(" ");}),datasets:[{label:"Current %",data:m.map(function(h){return h.alloc;}),backgroundColor:"rgba(127,119,221,.7)",borderRadius:3},{label:"Target %",data:m.map(function(h){return h.target;}),backgroundColor:"rgba(29,158,117,.5)",borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:"#9b99aa",font:{size:11}}}},scales:{x:{ticks:{color:"#6b6979",font:{size:9},maxRotation:30},grid:{display:false}},y:{ticks:{color:"#6b6979",font:{size:10},callback:function(v){return v+"%";}},grid:{color:"rgba(255,255,255,.04)"}}}}});
+}
+</script>
+</body>
+</html>
