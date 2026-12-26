@@ -30,7 +30,8 @@ body{background:#0f0f13;color:#e8e6f0;font-family:-apple-system,BlinkMacSystemFo
 .mv{font-size:20px;font-weight:600;margin-bottom:2px}
 .ms{font-size:11px;color:#9b99aa}
 .pos{color:#1d9e75}.neg{color:#e24b4a}.neu{color:#ef9f27}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.g2>*{min-width:0}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;margin-bottom:14px}
 .cw{position:relative;width:100%;height:200px}
 table{width:100%;border-collapse:collapse}
 th{font-size:11px;color:#6b6979;font-weight:500;padding:7px 10px;border-bottom:1px solid #2e2e3a;text-align:left;white-space:nowrap}
@@ -90,7 +91,9 @@ tr:hover td{background:#1e1e28}
     <div><label class="lbl" style="margin-top:0">Master</label><input class="inp" id="t-m" value="Master" style="margin:0"></div>
     <div><label class="lbl" style="margin-top:0">24to25</label><input class="inp" id="t-1" value="24to25" style="margin:0"></div>
     <div><label class="lbl">25to26</label><input class="inp" id="t-2" value="25to26" style="margin:0"></div>
-    <div><label class="lbl">Monthly Update</label><input class="inp" id="t-3" value="Monthly update" style="margin:0"></div>
+    <div><label class="lbl">26to27</label><input class="inp" id="t-3" value="26to27" style="margin:0"></div>
+    <div><label class="lbl">Monthly Update</label><input class="inp" id="t-mon" value="Monthly update" style="margin:0"></div>
+    <div><label class="lbl">FIRE plan</label><input class="inp" id="t-f" value="FIRE %" style="margin:0"></div>
   </div>
   <button class="btn-pri" id="b-connect">Connect &amp; Sign in with Google</button>
   <button class="btn-sec" id="b-demo">Try with demo data</button>
@@ -124,12 +127,13 @@ tr:hover td{background:#1e1e28}
     <div id="tab-dashboard">
       <div style="font-size:11px;color:#6b6979;text-align:right;margin-bottom:8px" id="lsync"></div>
       <div class="mcs">
-        <div class="mc"><div class="ml">Total invested</div><div class="mv" id="m-inv">—</div><div class="ms">Master B20</div></div>
-        <div class="mc"><div class="ml">Current value</div><div class="mv pos" id="m-cur">—</div><div class="ms">Master E20</div></div>
+        <div class="mc"><div class="ml">Total invested</div><div class="mv" id="m-inv">—</div><div class="ms">Including cash</div></div>
+        <div class="mc"><div class="ml">Current value</div><div class="mv pos" id="m-cur">—</div><div class="ms">Including cash</div></div>
         <div class="mc"><div class="ml">Overall P&amp;L</div><div class="mv" id="m-pl">—</div><div class="ms" id="m-plp">—</div></div>
-        <div class="mc"><div class="ml">FIRE progress</div><div class="mv neu" id="m-fp">—</div><div class="ms" id="m-fp-sub">of ₹7 Cr target</div></div>
+        <div class="mc"><div class="ml">FIRE progress</div><div class="mv neu" id="m-fp">—</div><div class="ms" id="m-fp-sub">—</div></div>
         <div class="mc"><div class="ml">Next milestone</div><div class="mv" id="m-nm">—</div><div class="ms" id="m-nms">—</div></div>
-        <div class="mc"><div class="ml">Days to FIRE</div><div class="mv neu" id="m-days">—</div><div class="ms">01 Feb 2040</div></div>
+        <div class="mc"><div class="ml">Days to FIRE</div><div class="mv neu" id="m-days">—</div><div class="ms" id="m-days-sub">—</div></div>
+        <div class="mc"><div class="ml">Liquid funds</div><div class="mv" id="m-liq">—</div><div class="ms" id="m-liq-sub">—</div></div>
       </div>
       <div class="g2">
         <div class="card"><div style="font-weight:600;font-size:13px;margin-bottom:10px">Allocation</div><div class="cw" style="height:170px"><canvas id="cAlloc"></canvas></div><div class="leg" id="aleg"></div></div>
@@ -144,18 +148,18 @@ tr:hover td{background:#1e1e28}
     <div id="tab-holdings" style="display:none">
       <div class="card"><div style="font-weight:600;font-size:13px;margin-bottom:12px">Master holdings</div>
         <div class="tw"><table>
-          <thead><tr><th>Fund</th><th>Invested</th><th>NAV</th><th>Peak NAV</th><th>vs Peak</th><th>Current</th><th>Gain%</th><th>Alloc%</th><th>Target%</th><th>Deviation</th><th>ER%</th></tr></thead>
+          <thead><tr><th>Fund</th><th>Invested</th><th>NAV</th><th>Peak NAV</th><th>vs Peak</th><th>Current</th><th>Gain%</th><th>Alloc%</th><th>Target%</th><th>Band</th><th>Deviation</th><th>ER%</th></tr></thead>
           <tbody id="tb-h"></tbody>
           <tfoot id="tf-h"></tfoot>
         </table></div>
       </div>
+      <div class="card" id="class-card"><div style="font-weight:600;font-size:13px;margin-bottom:12px">By asset class</div>
+        <div class="tw"><table><thead><tr><th>Class</th><th>Current</th><th>Current%</th><th>Target%</th><th>Standard%</th></tr></thead><tbody id="tb-class"></tbody></table></div>
+      </div>
     </div>
 
     <div id="tab-transactions" style="display:none">
-      <div style="display:flex;gap:8px;margin-bottom:12px">
-        <button class="btn-sm" id="btx1" style="border-color:#7f77dd;color:#7f77dd">FY 2024–25</button>
-        <button class="btn-sm" id="btx2">FY 2025–26</button>
-      </div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap" id="fy-btns"></div>
       <div class="mcs" id="txn-mc"></div>
       <div class="card">
         <div style="font-weight:600;font-size:13px;margin-bottom:10px" id="txn-title">Transactions</div>
@@ -168,16 +172,16 @@ tr:hover td{background:#1e1e28}
     <div id="tab-monthly" style="display:none">
       <div class="card"><div style="font-weight:600;font-size:13px;margin-bottom:10px">Monthly P&amp;L</div><div class="cw"><canvas id="cMPL"></canvas></div></div>
       <div class="card"><div style="font-weight:600;font-size:13px;margin-bottom:10px">Month-by-month</div>
-        <div class="tw"><table><thead><tr><th>Month</th><th>Current</th><th>Invested</th><th>P&amp;L ₹</th><th>P&amp;L%</th><th>Added</th></tr></thead><tbody id="tb-mon"></tbody></table></div>
+        <div class="tw"><table><thead><tr><th>Month</th><th>Current</th><th>Invested</th><th>P&amp;L ₹</th><th>P&amp;L%</th><th>Added</th><th>Note</th></tr></thead><tbody id="tb-mon"></tbody></table></div>
       </div>
     </div>
 
     <div id="tab-fire" style="display:none">
       <div class="mcs">
-        <div class="mc"><div class="ml">DOB</div><div class="mv">01 Feb 1997</div><div class="ms">Age 29y today</div></div>
-        <div class="mc"><div class="ml">FIRE date</div><div class="mv" style="color:#7f77dd">01 Feb 2040</div><div class="ms">43rd birthday</div></div>
-        <div class="mc"><div class="ml">FIRE target</div><div class="mv pos" id="fp-target">₹7 Crore</div><div class="ms" id="fp-target-sub">25× ₹28L annual</div></div>
-        <div class="mc"><div class="ml">SIP needed</div><div class="mv neu" id="fp-sip">₹1,12,000</div><div class="ms">@ 12% CAGR</div></div>
+        <div class="mc"><div class="ml">DOB</div><div class="mv" id="fp-dob">—</div><div class="ms" id="fp-age">—</div></div>
+        <div class="mc"><div class="ml">FIRE date</div><div class="mv" style="color:#7f77dd" id="fp-date">—</div><div class="ms" id="fp-date-sub">—</div></div>
+        <div class="mc"><div class="ml">FIRE target</div><div class="mv pos" id="fp-target">—</div><div class="ms" id="fp-target-sub">—</div></div>
+        <div class="mc"><div class="ml">SIP needed</div><div class="mv neu" id="fp-sip">—</div><div class="ms">per month @ 12% CAGR</div></div>
       </div>
       <div class="card"><div style="font-weight:600;font-size:13px;margin-bottom:10px">Plan-K glide path</div><div class="cw" style="height:240px"><canvas id="cFire"></canvas></div></div>
       <div class="card"><div style="font-weight:600;font-size:13px;margin-bottom:10px">Birthday milestones</div>
@@ -189,6 +193,7 @@ tr:hover td{background:#1e1e28}
       <div class="mcs">
         <div class="mc" style="border-color:#1d9e75"><div class="ml">Investable amount</div><div class="mv pos" id="r-inv">—</div></div>
         <div class="mc"><div class="ml">Portfolio value</div><div class="mv" id="r-tot">—</div></div>
+        <div class="mc"><div class="ml">Liquid funds</div><div class="mv" id="r-liq">—</div></div>
         <div class="mc"><div class="ml">Overweight</div><div class="mv neg" id="r-over">—</div></div>
         <div class="mc"><div class="ml">Underweight</div><div class="mv pos" id="r-under">—</div></div>
       </div>
@@ -215,69 +220,67 @@ tr:hover td{background:#1e1e28}
 </div>
 
 <script>
-var COLS=["#7f77dd","#1d9e75","#f0c040","#ef9f27","#d85a30","#d4537e","#378add","#888780","#5dcaa5"];
-var FKW=["parag parikh","pp flexi","nasdaq","lic gold","gold etf","btc","bitcoin","midcap","mid cap","sbi contra","contra","quant small","small cap","microcap","invesco","arbitrage"];
-var MS=[
-  {d:"01 Feb 2025",age:28,need:12.82,eq:95,gold:14.5,debt:5,prof:"Very Aggressive"},
-  {d:"22 Mar 2026",age:29,need:40,eq:95,gold:14.5,debt:5,prof:"Very Aggressive"},
-  {d:"01 Feb 2027",age:30,need:59.4,eq:94.5,gold:15,debt:5.5,prof:"Very Aggressive"},
-  {d:"01 Feb 2028",age:31,need:83.5,eq:94,gold:15.5,debt:6,prof:"Aggressive"},
-  {d:"01 Feb 2029",age:32,need:111,eq:93,gold:16,debt:7,prof:"Aggressive"},
-  {d:"01 Feb 2030",age:33,need:144,eq:92.5,gold:16.5,debt:7.5,prof:"Growth"},
-  {d:"01 Feb 2031",age:34,need:182,eq:92.5,gold:17,debt:7.5,prof:"Growth"},
-  {d:"01 Feb 2032",age:35,need:226,eq:92,gold:17.5,debt:8,prof:"Bal.Growth"},
-  {d:"01 Feb 2033",age:36,need:276,eq:90,gold:18,debt:10,prof:"Mod.Balanced"},
-  {d:"01 Feb 2034",age:37,need:334,eq:87,gold:18.5,debt:13,prof:"Moderate"},
-  {d:"01 Feb 2035",age:38,need:400,eq:85,gold:19,debt:15,prof:"Cons.Tilt"},
-  {d:"01 Feb 2036",age:39,need:474,eq:80,gold:19.5,debt:20,prof:"Conservative"},
-  {d:"01 Feb 2037",age:40,need:538,eq:75,gold:20,debt:25,prof:"Pre-FIRE"},
-  {d:"01 Feb 2038",age:41,need:588,eq:70,gold:20.5,debt:30,prof:"FIRE-Ready"},
-  {d:"01 Feb 2039",age:42,need:643,eq:65,gold:21,debt:35,prof:"Capital Pres."},
-  {d:"01 Feb 2040",age:43,need:700,eq:60,gold:21.5,debt:40,prof:"Retirement-Ready"}
-];
-var DM=[
-  {fund:"PP Flexi Cap",inv:764000,nav:86.4,peakNav:94.5,cur:728000,alloc:18.40,target:21.5,gl:-4.71,nti:122710,pe:0.77,er:0.63},
-  {fund:"MO NASDAQ 100",inv:348371,nav:232.6,peakNav:220.79,cur:440000,alloc:11.12,target:16.09,gl:26.30,nti:196674,pe:1.13,er:0.58},
-  {fund:"LIC Gold ETF",inv:345000,nav:128.4,peakNav:114.0,cur:472000,alloc:11.93,target:13.78,gl:36.81,nti:73048,pe:0,er:0.10},
-  {fund:"BTC",inv:219401,nav:6332797,peakNav:10010001,cur:172000,alloc:4.35,target:4.6,gl:-21.60,nti:10012,pe:0,er:0.10},
-  {fund:"MO Midcap",inv:605000,nav:95.6,peakNav:130.66,cur:531000,alloc:13.42,target:14.63,gl:-12.23,nti:47680,pe:1.89,er:0.65},
-  {fund:"SBI Contra",inv:530000,nav:388.4,peakNav:440.47,cur:490000,alloc:12.38,target:14.30,gl:-7.55,nti:75821,pe:0.92,er:0.59},
-  {fund:"Quant Small Cap",inv:628000,nav:245.2,peakNav:306.52,cur:577000,alloc:14.58,target:15.53,gl:-8.12,nti:37291,pe:0.96,er:0.53},
-  {fund:"MO Microcap 250",inv:500000,nav:14.2,peakNav:19.55,cur:434000,alloc:10.97,target:0,gl:-13.20,nti:-434000,pe:1.01,er:0.43},
-  {fund:"Invesco Arbitrage",inv:49672,nav:null,peakNav:0,cur:51466,alloc:1.30,target:0,gl:0,nti:-67913,pe:0,er:0.39}
-];
-var DMON=[
-  {m:"Jan-2024",cur:1481000,inv:1281060,add:0},{m:"Mar-2025",cur:1813000,inv:1951000,add:470000},
-  {m:"Apr-2025",cur:1988000,inv:2087000,add:136000},{m:"May-2025",cur:2782972,inv:2805899,add:718899},
-  {m:"Jun-2025",cur:2835406,inv:2803585,add:0},{m:"Jul-2025",cur:3018505,inv:2954255,add:150670},
-  {m:"Aug-2025",cur:3091795,inv:3049105,add:94850},{m:"Sep-2025",cur:3369948,inv:3186657,add:137552},
-  {m:"Oct-2025",cur:3592448,inv:3334327,add:147670},{m:"Nov-2025",cur:3645448,inv:3418201,add:83874},
-  {m:"Dec-2025",cur:3736448,inv:3500201,add:82000},{m:"Jan-2026",cur:3754805,inv:3649588,add:149387},
-  {m:"Feb-2026",cur:4037503,inv:3951488,add:301900},{m:"Mar-2026",cur:3976918,inv:4013896,add:62408}
-];
-var DT1=[
-  {fund:"MO Midcap",holder:"Rakesh",date:"08-Apr-24",units:17.987,type:"BUY",amt:800,cur:1734,gl:53.86},
-  {fund:"MO Midcap",holder:"Rakesh",date:"04-Dec-24",units:396.965,type:"BUY",amt:50000,cur:38267,gl:-30.66},
-  {fund:"Quant Small Cap",holder:"Rakesh",date:"02-May-24",units:7.212,type:"BUY",amt:2000,cur:1793,gl:-11.55},
-  {fund:"SBI Contra",holder:"Jonisha",date:"05-Mar-24",units:13.616,type:"BUY",amt:5000,cur:5374,gl:6.96},
-  {fund:"PP Flexi Cap",holder:"Jonisha",date:"02-Dec-24",units:171.844,type:"BUY",amt:15000,cur:15088,gl:0.58},
-  {fund:"MO Midcap",holder:"Rakesh",date:"01-Mar-26",units:1902.409,type:"SELL",amt:192626,cur:0,gl:0}
-];
-var DT2=[
-  {fund:"NASDAQ 100",holder:"Rakesh",date:"16-Apr-25",units:199,type:"BUY",amt:32829,cur:45052,gl:27.13},
-  {fund:"PP Flexi Cap",holder:"Jonisha",date:"20-Apr-25",units:57.732,type:"BUY",amt:5000,cur:5069,gl:1.36},
-  {fund:"Quant Small Cap",holder:"Rakesh",date:"02-Jun-25",units:146.525,type:"BUY",amt:40000,cur:36426,gl:-9.81},
-  {fund:"BTC",holder:"Rakesh",date:"19-Jun-25",units:0.00205,type:"BUY",amt:19112,cur:13239,gl:-44.36},
-  {fund:"MO Midcap",holder:"Rakesh",date:"13-Aug-25",units:172.439,type:"BUY",amt:20000,cur:16623,gl:-20.31},
-  {fund:"NASDAQ 100",holder:"Rakesh",date:"05-Mar-26",units:300,type:"BUY",amt:66564,cur:67917,gl:1.99}
-];
+var COLS=["#7f77dd","#1d9e75","#f0c040","#ef9f27","#d85a30","#d4537e","#378add","#888780","#5dcaa5","#4a4a5a"];
+// Fallback for the demo only; a live sync replaces it with the "Chosen for FIRE" plan in the FIRE % tab.
+// need is in lakhs; null = no corpus target set for that year.
+var DEMO_PLAN=[
+  [2025,28,null,95,14.5,5,"Very Aggressive"],[2026,29,40,95,15,5,"Very Aggressive"],
+  [2027,30,59.4,95,15,5,"Very Aggressive"],[2028,31,83.5,94,15.5,6,"Aggressive"],
+  [2029,32,111,93,16,7,"Aggressive"],[2030,33,144,92.5,16.5,7.5,"Growth"],
+  [2031,34,182,92.5,17,7.5,"Growth"],[2032,35,226,89.5,17.5,10.5,"Balanced Growth"],
+  [2033,36,276,87,18,13,"Moderately Balanced"],[2034,37,334,84,18.5,16,"Moderate"],
+  [2035,38,400,83,19,17,"Conservative-Tilt"],[2036,39,474,78.5,19.5,21.5,"Conservative"],
+  [2037,40,538,75,20,25,"Pre-FIRE Defensive"],[2038,41,588,70,20,30,"FIRE-Ready"],
+  [2039,42,643,65,20,35,"Capital Preservation"],[2040,43,700,60,20,40,"Retirement-Ready"]
+].map(function(p){return planRow(p[0],p[1],p[2],p[3],p[4],p[5],p[6]);});
 
-var G={token:null,client:null,sid:"",tabs:{m:"Master",t1:"24to25",t2:"25to26",mon:"Monthly update"},isDemo:false,master:[],mon:[],t1:[],t2:[],cl:[],tI:0,tC:0,inv:0,curTxn:"1",charts:{}};
+// Invented figures: this file is served publicly, so the demo must never carry real holdings.
+function demoHolding(fund,inv,cur,nav,peakNav,target,min,max,pe,er,parts){
+  return{fund:fund,inv:inv,cur:cur,nav:nav,peakNav:peakNav,target:target,min:min,max:max,pe:pe,er:er,parts:parts||[]};
+}
+function demoData(){
+  var master=[
+    demoHolding("Parag Parikh Flexi Cap",500000,540000,96.5,94.5,18.6,17.57,20.43,0.63,0.63),
+    demoHolding("Motilal Oswal Midcap Fund",300000,330000,123.2,130.66,13.7,11.38,14.63,1.29,0.65),
+    demoHolding("SBI Contra Fund",350000,362000,425.6,440.47,13.4,11.7,14.3,0.79,0.59),
+    demoHolding("Quant Small Cap Fund",300000,340000,313.1,306.52,13.7,11.9,16.1,0.87,0.53),
+    demoHolding("NASDAQ 100 ETF + QQQM",140000,200000,0,0,11.3,8.75,11.25,0.89,0,[
+      {fund:"NASDAQ 100 ETF",inv:120000,cur:180000,nav:291.81,peakNav:354.9,er:0.58},
+      {fund:"QQQM",inv:20000,cur:20000,nav:279.05,peakNav:314.12,er:0.15}]),
+    demoHolding("VXUS",150000,140000,76.92,84.2,7.6,6.3,7.7,1,0.05),
+    demoHolding("LIC GOLD ETF",280000,360000,112.2,162,15.7,14.25,15.75,0,0.1),
+    demoHolding("BTC",130000,88000,4285793,10010001,4.6,3.4,4.6,0,0.1),
+    demoHolding("Invesco India Arbitrage Fund",100000,110000,0,0,1.4,0,0,0,0.39)
+  ];
+  var cash={fund:"Cash",cur:30000};
+  var total=cash.cur+sum(master,"cur");
+  master.concat(cash).forEach(function(h){h.alloc=h.cur/total*100;});
+  master.forEach(function(h){h.nti=Math.round(total*h.target/100-h.cur);});
+  function buy(fund,date,units,amt,cur){return{fund:fund,date:date,units:units,type:"BUY",amt:amt,cur:cur,usd:0};}
+  return{
+    master:master,cash:cash,classes:[],plan:DEMO_PLAN,netGain:null,
+    tI:cash.cur+sum(master,"inv"),tC:total,inv:30000,liquid:250000,
+    mon:[["Jun-2026",1700000,1600000,0],["Jul-2026",1820000,1700000,100000],["Aug-2026",1990000,1850000,150000],
+      ["Sep-2026",2080000,1950000,100000],["Oct-2026",2150000,2080000,130000],["Nov-2026",2430000,2230000,150000]]
+      .map(function(r){return{m:r[0],cur:r[1],inv:r[2],add:r[3],note:""};}),
+    fy:[
+      {txns:[buy("Motilal Oswal Midcap Fund","4-Dec-2024",400,50000,49280),buy("SBI Contra Fund","4-Dec-2024",119,50000,50646)],
+       cap:[{fund:"Motilal Oswal Midcap Fund",holder:"Investor A",type:"LTCL",val:-5000}]},
+      {txns:[buy("Quant Small Cap Fund","2-Jun-2025",146.5,40000,45869),buy("BTC","19-Jun-2025",0.002,19000,8571)],cap:[]},
+      {txns:[buy("Parag Parikh Flexi Cap","10-May-2026",550,50000,53075),
+        {fund:"VXUS",date:"3-Jun-2026",units:2.4,type:"BUY",amt:19200,cur:17050,usd:208}],cap:[]}
+    ]
+  };
+}
+
+var FY_LABELS=["2024\u201325","2025\u201326","2026\u201327"];
+var G={token:null,client:null,sid:"",tabs:{},isDemo:false,master:[],cash:{cur:0},classes:[],plan:DEMO_PLAN,mon:[],fy:[],tI:0,tC:0,netGain:null,inv:0,liquid:0,curTxn:FY_LABELS.length-1,charts:{}};
 
 function f(v){if(v===null||v===undefined)return"—";if(G_HIDDEN)return"₹***";var n=v<0;v=Math.abs(v);var s=v>=10000000?(v/10000000).toFixed(2)+" Cr":v>=100000?(v/100000).toFixed(2)+" L":Math.round(v).toLocaleString("en-IN");return(n?"– ":"")+"\u20b9"+s;}
 function fL(v){if(G_HIDDEN)return"₹***";return v>=10000000?"₹"+(v/10000000).toFixed(1)+"Cr":v>=100000?"₹"+(v/100000).toFixed(1)+"L":"₹"+Math.round(v/1000)+"k";}
-function nv(v){if(!v&&v!==0)return 0;return parseFloat(String(v).replace(/[\u20b9,\s%]/g,"").replace("\u2212","-"))||0;}
-function isFund(name){var n=(name||"").toLowerCase();for(var i=0;i<FKW.length;i++){if(n.indexOf(FKW[i])>=0)return true;}return false;}
+function nv(v){if(!v&&v!==0)return 0;return parseFloat(String(v).replace(/[\u20b9$,\s%]/g,"").replace("\u2212","-"))||0;}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return"&#"+c.charCodeAt(0)+";";});}
+function shortName(fund){return fund.replace(/ - Direct Plan/i,"").replace(/ \(.*\)/,"").replace("Motilal Oswal","MO").replace(/ (Nifty|Fund|Index|India)\b/g,"").split(" ").slice(0,3).join(" ").replace(/ \+$/,"");}
 function g(id){return document.getElementById(id);}
 function st(id,v){var e=g(id);if(e)e.textContent=v;}
 function kc(id){var c=g(id);if(!c)return;var ex=Chart.getChart(c);if(ex){ex.destroy();}if(G.charts[id]){try{G.charts[id].destroy();}catch(e){}}delete G.charts[id];}
@@ -287,7 +290,9 @@ function toast(msg){var e=g("toast");e.textContent=msg;e.classList.add("show");c
 g("b-connect").addEventListener("click",function(){
   var cid=g("i-cid").value.trim(),sid=g("i-sid").value.trim();
   if(!cid||!sid){showErr("Enter both Client ID and Sheet ID.");return;}
-  G.sid=sid;G.tabs.m=g("t-m").value||"Master";G.tabs.t1=g("t-1").value||"24to25";G.tabs.t2=g("t-2").value||"25to26";G.tabs.mon=g("t-3").value||"Monthly update";
+  G.sid=sid;
+  G.tabs={master:g("t-m").value||"Master",mon:g("t-mon").value||"Monthly update",plan:g("t-f").value||"FIRE %",
+    fy:[g("t-1").value||"24to25",g("t-2").value||"25to26",g("t-3").value||"26to27"]};
   g("b-connect").textContent="Loading...";g("b-connect").disabled=true;
   g("err").style.display="none";
   if(window.google&&window.google.accounts){doToken(cid);return;}
@@ -314,15 +319,7 @@ function doToken(cid){
 function showErr(msg){var e=g("err");e.textContent=msg;e.style.display="block";}
 
 g("b-demo").addEventListener("click",function(){
-  G.isDemo=true;G.master=JSON.parse(JSON.stringify(DM));G.mon=JSON.parse(JSON.stringify(DMON));
-  G.t1=JSON.parse(JSON.stringify(DT1));G.t2=JSON.parse(JSON.stringify(DT2));
-  G.cl=[
-    {fund:"Motilal Oswal Midcap Fund - Direct Plan",holder:"Rakesh",type:"STCL",val:627.78},
-    {fund:"Motilal Oswal Midcap Fund - Direct Plan",holder:"Rakesh",type:"LTCL",val:31708.17},
-    {fund:"Quant Small Cap Fund - Direct Plan",holder:"Rakesh",type:"LTCL",val:24776.21},
-    {fund:"DSP Nifty Smallcap250 Quality 50 Index Fund - Direct Plan",holder:"Jonisha",type:"LTCL",val:8377},
-    {fund:"Motilal Oswal Nifty Microcap 250 Index Fund - Direct Plan",holder:"Jonisha",type:"LTCL",val:16191}
-  ];G.tI=4013896;G.tC=3976918;G.inv=61323;
+  G.isDemo=true;Object.assign(G,demoData());
   bootApp(true);renderAll();
 });
 
@@ -330,8 +327,6 @@ function bootApp(demo){
   G_HIDDEN=true;
   g("auth").style.display="none";g("app").style.display="flex";
   g("badge").textContent=demo?"Demo Data":"Live Sheet";
-  var days=Math.round((new Date("2040-02-01")-new Date())/864e5);
-  st("m-days",days.toLocaleString("en-IN"));
   updateHideBtn();
   patchStaticAmounts();
 }
@@ -342,18 +337,6 @@ g("b-sync").addEventListener("click",syncAll);
 
 // --- HIDE / UNHIDE feature ---
 var G_HIDDEN=false;
-function maskAmt(s){
-  // Mask any string that contains a rupee amount or looks like financial data
-  if(!G_HIDDEN)return s;
-  // Replace patterns like ₹1,23,456 / ₹12.34 Cr / ₹45.6 L
-  return String(s).replace(/₹[\d,.\s]*(Cr|L)?/g,"₹***")
-                  .replace(/\+[\d,.]+\s*(Cr|L)?(?=%|$)/g,"***")
-                  .replace(/–[\d,.]+\s*(Cr|L)?/g,"–***");
-}
-function maskNum(v){
-  // Mask a raw numeric display (NAV, units etc) - only mask if it looks like money
-  return G_HIDDEN?"***":v;
-}
 var PWD_CORRECT="01021997";
 var _pwdPendingAction=null; // "hide" or "unhide"
 
@@ -377,7 +360,7 @@ function closePwdModal(){
 function doSignOut(){
   closePwdModal();
   if(G.token&&window.google)try{google.accounts.oauth2.revoke(G.token,function(){});}catch(e){}
-  G.token=null;G.isDemo=false;G.master=[];G_HIDDEN=false;
+  G.token=null;G.isDemo=false;G.master=[];G.plan=DEMO_PLAN;G_HIDDEN=false;
   updateHideBtn();
   g("auth").style.display="flex";g("app").style.display="none";
   Object.keys(G.charts).forEach(function(k){try{G.charts[k].destroy();}catch(e){}});G.charts={};
@@ -408,19 +391,7 @@ function updateHideBtn(){
   }
 }
 
-function patchStaticAmounts(){
-  // Patch hardcoded ₹ strings in HTML that bypass f()/fL()
-  var mask=G_HIDDEN;
-  var el;
-  el=g("m-fp-sub");      if(el)el.textContent=mask?"of ₹*** target":"of ₹7 Cr target";
-  el=g("fp-target");     if(el)el.textContent=mask?"₹***":"₹7 Crore";
-  el=g("fp-target-sub"); if(el)el.textContent=mask?"25× ₹*** annual":"25× ₹28L annual";
-  el=g("fp-sip");        if(el)el.textContent=mask?"₹***":"₹1,12,000";
-}
-function applyHide(){
-  renderAll();
-  patchStaticAmounts();
-}
+function applyHide(){renderAll();}
 
 // Override the f() formatter to respect hidden state
 // f() and fL() have G_HIDDEN check built-in
@@ -450,260 +421,336 @@ document.querySelectorAll(".nb").forEach(function(btn){
   });
 });
 
-g("btx1").addEventListener("click",function(){G.curTxn="1";g("btx1").style.cssText="border-color:#7f77dd;color:#7f77dd";g("btx2").style.cssText="";renderTxn();});
-g("btx2").addEventListener("click",function(){G.curTxn="2";g("btx2").style.cssText="border-color:#7f77dd;color:#7f77dd";g("btx1").style.cssText="";renderTxn();});
+FY_LABELS.forEach(function(label,i){
+  var b=document.createElement("button");b.className="btn-sm";b.textContent="FY "+label;
+  b.addEventListener("click",function(){G.curTxn=i;renderTxn();});
+  g("fy-btns").appendChild(b);
+});
 
 // SYNC
+function a1(tab,range){return"'"+tab.replace(/'/g,"''")+"'!"+range;}
 async function syncAll(){
   if(G.isDemo){renderAll();return;}
   if(!G.token){toast("Not signed in");return;}
   g("b-sync").textContent="Syncing...";
   try{
-    var ranges=[G.tabs.m+"!A2:AH30",G.tabs.m+"!B20",G.tabs.m+"!E20",G.tabs.m+"!E38",G.tabs.mon+"!A2:F60",G.tabs.t1+"!A1:H300",G.tabs.t2+"!B1:H300"];
+    var ranges=[a1(G.tabs.master,"A1:AH80"),a1(G.tabs.mon,"A1:H200"),a1(G.tabs.plan,"A1:Q300")].concat(G.tabs.fy.map(function(t){return a1(t,"A1:AB1000");}));
     var q=ranges.map(function(r){return"ranges="+encodeURIComponent(r);}).join("&");
     var res=await fetch("https://sheets.googleapis.com/v4/spreadsheets/"+G.sid+"/values:batchGet?"+q,{headers:{Authorization:"Bearer "+G.token}});
     if(res.status===401){G.client.requestAccessToken({prompt:""});toast("Token expired, refreshing...");g("b-sync").textContent="\u21b3 Sync";return;}
-    if(!res.ok)throw new Error(await res.text());
     var json=await res.json();
-    var vr=(json.valueRanges||[]).map(function(v){return v.values||[];});
-    var mr=vr[0],b20=vr[1],e20=vr[2],e38=vr[3],mon=vr[4],r1=vr[5],r2=vr[6];
-    var allM=mr.filter(function(r){return r[0]&&r[0].trim()&&nv(r[4])>0;}).map(function(r){
-      return{fund:r[0],inv:nv(r[1]),nav:nv(r[2]),alloc:nv(r[3]),cur:nv(r[4]),gl:nv(r[5]),nti:nv(r[11]),target:nv(r[9]),peakNav:nv(r[18]),pe:nv(r[22]),er:nv(r[23])};
-    });
-    var sumC=allM.reduce(function(s,h){return s+h.cur;},0)||1;
-    var avgA=allM.length?allM.reduce(function(s,h){return s+h.alloc;},0)/allM.length:0;
-    if(avgA>50)allM=allM.map(function(h){return Object.assign({},h,{alloc:+(h.cur/sumC*100).toFixed(2)});});
-    G.master=allM.filter(function(h){return isFund(h.fund);});
-    G.tI=nv((b20[0]||[])[0]);G.tC=nv((e20[0]||[])[0]);G.inv=nv((e38[0]||[])[0]);
-    G.mon=mon.filter(function(r){return r[0]&&r[1]&&nv(r[1])>0;}).map(function(r){return{m:r[0],cur:nv(r[1]),inv:nv(r[2]),add:nv(r[4])};});
-    G.t1=parseTxns(r1);G.t2=parseTxns(r2);G.cl=parseCapLoss(r1);
+    if(!res.ok)throw new Error(json.error&&json.error.message||"HTTP "+res.status);
+    Object.assign(G,parseSheet((json.valueRanges||[]).map(function(v){return v.values||[];})));
     g("lsync").textContent="Last synced: "+new Date().toLocaleTimeString();
     renderAll();toast("Synced \u2713 \u2014 "+G.master.length+" funds");
   }catch(e){toast("Sync failed: "+e.message);}
   g("b-sync").textContent="\u21b3 Sync";
 }
 
-function isDate(s){
-  if(!s)return false;
-  s=String(s).trim();
-  return /\d{1,2}-[A-Za-z]{3}-\d{2,4}/.test(s)||/\d{1,2}\/\d{1,2}\/\d{2,4}/.test(s);
+// ---- SHEET PARSERS ----
+// Columns are found by header text and rows by role, so inserting rows or columns in the sheet does not shift the data.
+function norm(s){return String(s===undefined||s===null?"":s).replace(/[\s\u200b]+/g," ").trim();}
+function columnFinder(headerRow,tab){
+  var names=headerRow.map(function(c){return norm(c).toLowerCase();});
+  return function(name){
+    var i=names.indexOf(name);
+    if(i<0)throw new Error(tab+' tab: column "'+name+'" not found');
+    return i;
+  };
 }
-function isFundName(s){
-  if(!s||String(s).trim().length<4)return false;
-  var l=String(s).toLowerCase();
-  return l.indexOf("fund")>=0||l.indexOf(" etf")>=0||l.indexOf("btc")>=0||l.indexOf("ixus")>=0||l.indexOf("nasdaq")>=0||l.indexOf("parag")>=0||l.indexOf("quant")>=0||l.indexOf("microcap")>=0||l.indexOf("midcap")>=0||l.indexOf("nifty")>=0||l.indexOf("contra")>=0||l.indexOf("gold etf")>=0||l.indexOf("hdfc")>=0||l.indexOf("dsp")>=0||l.indexOf("motilal")>=0||l.indexOf("sbi")>=0||l.indexOf("lic gold")>=0||l.indexOf("invesco")>=0||l.indexOf("oswal")>=0;
-}
-function isHolderName(s){
-  var l=String(s||"").trim().toLowerCase();
-  return l==="jonisha"||l==="rakesh";
-}
-function parseTxns(rows){
-  // t1 (A1:H300): r[0]=A(label/empty), r[1]=B(NAV/amount), r[2]=C(DATE), r[3]=D(units), r[4]=E(BUY), r[5]=F(SELL), r[6]=G(cur), r[7]=H(gl%)
-  // t2 (B1:H300): r[0]=B(holder/fund/NAV),                  r[1]=C(DATE), r[2]=D(units), r[3]=E(BUY), r[4]=F(SELL), r[5]=G(cur), r[6]=H(gl%)
-  // Detection: if r[2] is a date -> t1 format; if r[1] is a date -> t2 format
-  var out=[],fund="",holder="";
-  rows.forEach(function(r){
-    var c0=String(r[0]||"").trim();
-    var c1=String(r[1]||"").trim();
-    var c2=String(r[2]||"").trim();
+function isDate(s){return /^\d{1,2}-[A-Za-z]{3}-\d{2,4}$/.test(norm(s))||/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(norm(s));}
 
-    // Skip truly empty rows
-    if(!c0&&!c1&&!c2)return;
-
-    // --- Holder detection (same position in both t1 and t2) ---
-    // t1: r[0]=empty, r[1]="Jonisha"/"Rakesh"
-    if(isHolderName(c1)&&!isDate(c1)&&c0===""){holder=c1;fund="";return;}
-    // t1+t2: r[0]="Jonisha"/"Rakesh" (and r[1] may be fund name)
-    if(isHolderName(c0)){holder=c0;if(isFundName(c1))fund=c1;return;}
-
-    // --- Fund name detection ---
-    // t1: r[1]=fund_name, r[2]="Date" (literal header)
-    if(isFundName(c1)&&!isDate(c1)&&!isHolderName(c1)){fund=c1;return;}
-    // t2: r[0]=fund_name, r[1]=NAV number (not a date, not a fund name)
-    if(isFundName(c0)&&!isDate(c0)&&!isHolderName(c0)){fund=c0;return;}
-
-    // --- Transaction row detection ---
-    if(isDate(c2)&&c2!=="Date"){
-      // t1 format: date in r[2]
-      var units=parseFloat(String(r[3]||"").replace(/[\u20b9,]/g,""))||0;
-      var buyAmt=nv(r[4]);
-      var sellAmt=nv(r[5]);
-      var cur=nv(r[6]);
-      var gl=parseFloat(String(r[7]||"").replace(/[%\s]/g,""))||0;
-      var isSell=(units<0)||(sellAmt>0&&(buyAmt===0||sellAmt>buyAmt/2));
-      if(!fund)return;
-      out.push({fund:fund,holder:holder,date:c2,units:Math.abs(units),type:isSell?"SELL":"BUY",amt:isSell?sellAmt:buyAmt,cur:cur,gl:gl});
-    } else if(isDate(c1)&&c1!=="Date"){
-      // t2 format: date in r[1]
-      var units2=parseFloat(c2.replace(/[\u20b9,]/g,""))||0;
-      var buyAmt2=nv(r[3]);
-      var sellAmt2=nv(r[4]);
-      var cur2=nv(r[5]);
-      var gl2=parseFloat(String(r[6]||"").replace(/[%\s]/g,""))||0;
-      var isSell2=(units2<0)||(sellAmt2>0&&(buyAmt2===0||sellAmt2>buyAmt2/2));
-      if(!fund)return;
-      out.push({fund:fund,holder:holder,date:c1,units:Math.abs(units2),type:isSell2?"SELL":"BUY",amt:isSell2?sellAmt2:buyAmt2,cur:cur2,gl:gl2});
-    }
-  });return out;
-}
-function parseCapLoss(rows){
-  // Only called for t1 (A1:G300)
-  // r[0]=A, r[1]=B, r[2]=C
-  // Holder row:  r[0]="", r[1]="Rakesh"  OR  r[0]="Rakesh"/"Jonisha", r[1]=fund_name
-  // Fund header: r[0]="", r[1]=fund_name, r[2]="Date"
-  // STCL row:    r[0]="STCL", r[1]=value
-  // LTCL row:    r[0]="LTCL", r[1]=value
-  var out=[],fund="",holder="";
-  rows.forEach(function(r){
-    var c0=String(r[0]||"").trim();
-    var c1=String(r[1]||"").trim();
-    var c0l=c0.toLowerCase();
-
-    // STCL/LTCL first
-    if(c0l==="stcl"){
-      var v=parseFloat(c1.replace(/[\u20b9,\-]/g,""))||0;
-      if(v&&fund)out.push({fund:fund,holder:holder,type:"STCL",val:v});
-      return;
-    }
-    if(c0l==="ltcl"){
-      var v2=parseFloat(c1.replace(/[\u20b9,\-]/g,""))||0;
-      if(v2&&fund)out.push({fund:fund,holder:holder,type:"LTCL",val:v2});
-      return;
-    }
-    // Holder: r[0]=empty, r[1]=holder name
-    if(isHolderName(c1)&&c0===""){if(holder!==c1)fund="";holder=c1;return;}
-    // Holder: r[0]=holder name (with optional fund in r[1])
-    if(isHolderName(c0)){holder=c0;if(isFundName(c1))fund=c1;return;}
-    // Fund name in r[1]
-    if(isFundName(c1)&&!isDate(c1)&&!isHolderName(c1)){fund=c1;return;}
-    // Fund name in r[0] (fallback)
-    if(isFundName(c0)&&!isHolderName(c0)&&c0l!=="stcl"&&c0l!=="ltcl"){fund=c0;return;}
+function parseMaster(rows){
+  var at=columnFinder(rows[0]||[],"Master");
+  var c={inv:at("invested amount"),nav:at("current nav"),alloc:at("current allocation"),cur:at("current amount"),gain:at("gain %"),
+    target:at("market condition %"),nti:at("need to invest"),pe:at("pe score"),min:at("min%"),max:at("max%"),
+    std:at("standard allocation"),peakNav:at("peak nav"),er:at("expense ratio")};
+  var totalAt=rows.findIndex(function(r,i){return i>0&&!norm(r[0])&&nv(r[c.alloc])>99.9;});
+  if(totalAt<0)throw new Error("Master tab: total row (100% allocation) not found. A cell may still be loading or in error.");
+  function read(r){
+    var h={fund:norm(r[0]),parts:[]};
+    Object.keys(c).forEach(function(k){h[k]=nv(r[c[k]]);});
+    return h;
+  }
+  var out={master:[],usdRate:0};
+  var parts=[]; // named rows without a target of their own: they belong to the next row that has one
+  rows.slice(1,totalAt).forEach(function(r){
+    var h=read(r);
+    if(!h.fund&&!h.alloc){if(h.nav)out.usdRate=h.nav;return;} // the unnamed helper row holds USD/INR
+    if(!norm(r[c.target])){if(h.fund&&h.cur>0)parts.push(h);return;}
+    h.parts=parts;parts=[];
+    if(!h.fund){h.fund=h.parts.map(function(p){return p.fund;}).join(" + ");h.er=0;}
+    out.master.push(h);
   });
+  if(out.master.length)out.master[out.master.length-1].parts.push.apply(out.master[out.master.length-1].parts,parts);
+
+  var total=read(rows[totalAt]),below=rows.slice(totalAt+1).map(read);
+  function labelled(name){return below.filter(function(h){return h.fund.toLowerCase()===name;})[0]||{fund:name,cur:0,alloc:0};}
+  var firstClass=below.findIndex(function(h){return h.fund&&h.alloc>0;});
+  var cashAt=below.findIndex(function(h){return h.fund.toLowerCase()==="cash";});
+  out.classes=firstClass>=0&&cashAt>=firstClass?below.slice(firstClass,cashAt+1):[];
+  out.cash=labelled("cash");
+  out.tI=total.inv;out.tC=total.cur;out.netGain=total.gain;
+  out.inv=labelled("investable amount").cur;out.liquid=labelled("liquid fund").cur;
   return out;
 }
 
+function parseMonthly(rows){
+  var at=columnFinder(rows[0]||[],"Monthly update");
+  var cur=at("current"),inv=at("invested"),diff=at("investment diff");
+  return rows.slice(1).filter(function(r){return norm(r[0])&&nv(r[cur])>0;}).map(function(r){
+    return{m:norm(r[0]),cur:nv(r[cur]),inv:nv(r[inv]),add:nv(r[diff]),note:norm(r[diff+1])};
+  });
+}
 
-function renderAll(){renderDash();renderHoldings();renderTxn();renderMonthly();renderFIRE();renderRebalance();}
+function planRow(year,age,need,eq,gold,debt,prof){
+  return{year:year,date:new Date(year,1,1),d:"01 Feb "+year,age:age,need:need,eq:eq,gold:gold,debt:debt,prof:prof};
+}
+function parsePlan(rows){
+  var header=rows.filter(function(r){return norm(r[0]).toLowerCase()==="year";})[0]||[];
+  var at=columnFinder(header,"FIRE %");
+  var age=at("age"),gold=at("gold etf"),eq=at("total equity++"),debt=at("total debt+"),prof=at("risk profile"),need=at("expected corpus");
+  var start=rows.findIndex(function(r){return /chosen for fire/i.test(norm(r[0]));});
+  if(start<0)throw new Error('FIRE % tab: no plan titled "Chosen for FIRE"');
+  var plan=[];
+  for(var i=start+1;i<rows.length&&/^\d{4}$/.test(norm(rows[i][0]));i++){
+    var r=rows[i];
+    plan.push(planRow(nv(r[0]),nv(r[age]),nv(r[need])>0?nv(r[need])/100000:null,nv(r[eq]),nv(r[gold]),nv(r[debt]),
+      norm(r[prof]).replace("Untitled-spreadsheet.xlsx","")));
+  }
+  if(!plan.length||!plan[plan.length-1].need)throw new Error("FIRE % tab: chosen plan has no final Expected Corpus");
+  return plan;
+}
+
+// Each fund section starts with a row holding the fund name (B) and one or more side-by-side "Date | Units | BUY | SELL | value" blocks.
+function parseTxns(rows,usdRate){
+  var out={txns:[],cap:[]},fund="",holder="",pendingHolder="",blocks=[];
+  rows.forEach(function(r){
+    var a=norm(r[0]),b=norm(r[1]);
+    var dateCols=r.map(function(v,i){return norm(v)==="Date"?i:-1;}).filter(function(i){return i>=0;});
+    if(dateCols.length){fund=b;holder=a||pendingHolder;pendingHolder="";blocks=dateCols;return;}
+    if(!a&&/^[A-Za-z]+$/.test(b)){pendingHolder=b;return;}
+    if(/^(STCL|LTCL)$/i.test(a)&&nv(b))out.cap.push({fund:fund,holder:holder,type:a.toUpperCase(),val:nv(b)});
+    blocks.forEach(function(c){if(isDate(r[c]))out.txns.push(readTxn(fund,r.slice(c,c+5),usdRate));});
+  });
+  return out;
+}
+function readTxn(fund,cells,usdRate){
+  var units=nv(cells[1]),buy=nv(cells[2]),sell=nv(cells[3]),cur=nv(cells[4]);
+  var isSell=units<0||sell>0,inUsd=cells.join("").indexOf("$")>=0;
+  if(inUsd&&!usdRate)throw new Error("Master tab: USD/INR rate not found, cannot convert "+fund);
+  var rate=inUsd?usdRate:1,amt=isSell?(sell||Math.abs(buy)):buy; // some sells are entered as a negative BUY
+  return{fund:fund,date:norm(cells[0]),units:Math.abs(units),type:isSell?"SELL":"BUY",amt:amt*rate,cur:isSell?0:cur*rate,usd:inUsd?amt:0};
+}
+
+function parseSheet(v){
+  var out=parseMaster(v[0]);
+  out.mon=parseMonthly(v[1]);
+  out.plan=parsePlan(v[2]);
+  out.fy=v.slice(3).map(function(rows){return parseTxns(rows,out.usdRate);});
+  return out;
+}
+
+function renderAll(){renderDash();renderHoldings();renderTxn();renderMonthly();renderFIRE();renderRebalance();patchStaticAmounts();}
+
+function gainPct(h){return h.inv>0?(h.cur-h.inv)/h.inv*100:0;}
+function signColor(v){return v>0?"#1d9e75":v<0?"#e24b4a":"#9b99aa";}
+function signed(v){return(v>=0?"+ ":"\u2013 ")+f(Math.abs(v));}
+function pctCell(v){return"<td style='color:"+signColor(v)+"'>"+(v>=0?"+":"")+v.toFixed(2)+"%</td>";}
+function addRow(tbody,html){var tr=document.createElement("tr");tr.innerHTML=html;tbody.appendChild(tr);return tr;}
 
 function renderDash(){
-  var m=G.master,tI=G.tI,tC=G.tC;
+  var m=G.master,tI=G.tI,tC=G.tC,plan=G.plan;
   if(!m.length)return;
-  var pl=tC-tI,plp=tI>0?pl/tI*100:0,fp=tC/70000000*100,cL=tC/100000;
+  var pl=tC-tI,plp=tI>0?pl/tI*100:0,cL=tC/100000,now=currentPlanIndex();
   st("m-inv",f(tI));st("m-cur",f(tC));
   g("m-cur").className="mv "+(tC>=tI?"pos":"neg");
-  st("m-pl",(pl>=0?"+ ":"– ")+f(Math.abs(pl)));
+  st("m-pl",signed(pl));
   g("m-pl").className="mv "+(pl>=0?"pos":"neg");
-  st("m-plp",(plp>=0?"+":"")+plp.toFixed(2)+"%");
-  st("m-fp",fp.toFixed(1)+"%");
-  var nxt=MS.filter(function(x){return x.need>cL;})[0];
-  if(nxt){st("m-nm",G_HIDDEN?"₹***":nxt.need>=100?"₹"+(nxt.need/100).toFixed(2)+" Cr":"₹"+nxt.need+"L");st("m-nms",nxt.d+" \u00b7 age "+nxt.age);}
+  st("m-plp",(plp>=0?"+":"")+plp.toFixed(2)+"%"+(G.netGain===null?"":" \u00b7 "+G.netGain.toFixed(2)+"% after expenses"));
+  st("m-fp",(cL/fireGoal().need*100).toFixed(1)+"%");
+  st("m-liq",f(G.liquid));st("m-liq-sub","Portfolio + liquid "+f(tC+G.liquid));
+  var nxt=plan.filter(function(x){return x.need>cL;})[0];
+  st("m-nm",nxt?f(nxt.need*100000):"\u2713 FIRE");st("m-nms",nxt?nxt.d+" \u00b7 age "+nxt.age:"Target reached");
 
-  var mf=m.filter(function(h){return h.cur>0;});
-  var totC=mf.reduce(function(s,h){return s+h.cur;},0)||1;
-  var aps=mf.map(function(h){return h.alloc>0.1&&h.alloc<=100?+h.alloc.toFixed(2):+(h.cur/totC*100).toFixed(2);});
-  kc("cAlloc");G.charts.alloc=new Chart(g("cAlloc"),{type:"doughnut",data:{labels:mf.map(function(h){return h.fund;}),datasets:[{data:aps,backgroundColor:COLS,borderWidth:1,borderColor:"#17171e"}]},options:{responsive:true,maintainAspectRatio:false,cutout:"62%",plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return[" "+c.label,"  "+aps[c.dataIndex].toFixed(1)+"%","  "+fL(mf[c.dataIndex].cur)];}}}}}});
-  var leg=g("aleg");leg.innerHTML="";mf.forEach(function(h,i){var d=document.createElement("div");d.className="li";d.innerHTML='<div class="ld" style="background:'+COLS[i%COLS.length]+'"></div><span>'+h.fund.split(" ").slice(0,2).join(" ")+"</span>";leg.appendChild(d);});
+  var slices=m.concat(G.cash.cur>0?[G.cash]:[]);
+  kc("cAlloc");G.charts.alloc=new Chart(g("cAlloc"),{type:"doughnut",data:{labels:slices.map(function(h){return h.fund;}),datasets:[{data:slices.map(function(h){return h.alloc;}),backgroundColor:COLS,borderWidth:1,borderColor:"#17171e"}]},options:{responsive:true,maintainAspectRatio:false,cutout:"62%",plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return[" "+c.label,"  "+slices[c.dataIndex].alloc.toFixed(1)+"%","  "+fL(slices[c.dataIndex].cur)];}}}}}});
+  g("aleg").innerHTML=slices.map(function(h,i){return'<div class="li"><div class="ld" style="background:'+COLS[i%COLS.length]+'"></div><span>'+esc(shortName(h.fund))+"</span></div>";}).join("");
 
-  var pd=m.filter(function(h){return h.cur>0;}).map(function(h){return{h:h,g:h.gl!==0?h.gl:(h.inv>0?+((h.cur-h.inv)/h.inv*100).toFixed(2):0)};});
-  pd.sort(function(a,b){return b.g-a.g;});
-  var mn=pd.length?Math.min.apply(null,pd.map(function(x){return x.g;}))-3:-10;
-  var mx=pd.length?Math.max.apply(null,pd.map(function(x){return x.g;}))+3:10;
-  kc("cPerf");G.charts.perf=new Chart(g("cPerf"),{type:"bar",data:{labels:pd.map(function(x){return x.h.fund.split(" ").slice(0,2).join(" ");}),datasets:[{data:pd.map(function(x){return x.g;}),backgroundColor:pd.map(function(x){return x.g>=0?"rgba(29,158,117,.75)":"rgba(226,75,74,.75)";}),borderRadius:3}]},options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{min:mn,max:mx,ticks:{color:"#6b6979",font:{size:9},callback:function(v){return v+"%";}},grid:{color:"rgba(255,255,255,.05)"}},y:{ticks:{color:"#9b99aa",font:{size:9}},grid:{display:false}}}}});
+  var pd=m.map(function(h){return{h:h,g:+gainPct(h).toFixed(2)};}).sort(function(a,b){return b.g-a.g;});
+  kc("cPerf");G.charts.perf=new Chart(g("cPerf"),{type:"bar",data:{labels:pd.map(function(x){return shortName(x.h.fund);}),datasets:[{data:pd.map(function(x){return x.g;}),backgroundColor:pd.map(function(x){return x.g>=0?"rgba(29,158,117,.75)":"rgba(226,75,74,.75)";}),borderRadius:3}]},options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:"#6b6979",font:{size:9},callback:function(v){return v+"%";}},grid:{color:"rgba(255,255,255,.05)"}},y:{ticks:{color:"#9b99aa",font:{size:9},autoSkip:false},grid:{display:false}}}}});
 
   var mon=G.mon;
   kc("cGrowth");
   if(mon.length){G.charts.growth=new Chart(g("cGrowth"),{type:"line",data:{labels:mon.map(function(r){return r.m;}),datasets:[{label:"Current",data:mon.map(function(r){return r.cur;}),borderColor:"#7f77dd",backgroundColor:"rgba(127,119,221,.08)",fill:true,tension:.3,pointRadius:2,borderWidth:2},{label:"Invested",data:mon.map(function(r){return r.inv>0?r.inv:null;}),borderColor:"#1d9e75",tension:.3,pointRadius:2,borderWidth:1.5,borderDash:[4,3],spanGaps:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:"#6b6979",font:{size:10},maxRotation:45,autoSkip:true,maxTicksLimit:14},grid:{color:"rgba(255,255,255,.04)"}},y:{ticks:{color:"#6b6979",font:{size:10},callback:function(v){return fL(v);}},grid:{color:"rgba(255,255,255,.04)"}}}}}); }
 
-  var fb=g("fire-bars");fb.innerHTML="";
-  MS.forEach(function(x,i){
-    var done=cL>=x.need,pct=Math.min(100,cL/x.need*100),isNow=i===1;
-        var nStr=G_HIDDEN?"\u20b9***":(x.need>=100?"\u20b9"+(x.need/100).toFixed(2)+" Cr":"\u20b9"+x.need+"L");
-    var cStr=done?"\u2713 Done":G_HIDDEN?"\u20b9*** / "+nStr:("\u20b9"+(cL>=100?(cL/100).toFixed(2)+" Cr":cL.toFixed(1)+"L")+" / "+nStr);
+  g("fire-bars").innerHTML=plan.map(function(x,i){
+    if(!x.need)return"";
+    var done=cL>=x.need,pct=Math.min(100,cL/x.need*100),isNow=i===now;
+    var cStr=done?"\u2713 Done":f(tC)+" / "+f(x.need*100000);
     var bc=done?"#1d9e75":isNow?"#7f77dd":"#534ab7",lc=done?"#1d9e75":isNow?"#7f77dd":"#9b99aa";
-    var row=document.createElement("div");row.className="bar-r";
-    row.innerHTML='<div class="bar-m"><span style="color:'+lc+';font-weight:'+(done||isNow?600:400)+'">'+x.d+" \u00b7 age "+x.age+(isNow?" \u2190 you are here":"")+'</span><span style="color:'+lc+'">'+cStr+" <strong>"+pct.toFixed(1)+"%</strong></span></div>"+'<div class="bar-t"><div class="bar-f" style="width:'+pct.toFixed(1)+"%;background:"+bc+'"></div></div>';
-    fb.appendChild(row);
-  });
+    return'<div class="bar-r"><div class="bar-m"><span style="color:'+lc+';font-weight:'+(done||isNow?600:400)+'">'+x.d+" \u00b7 age "+x.age+(isNow?" \u2190 you are here":"")+'</span><span style="color:'+lc+'">'+cStr+" <strong>"+pct.toFixed(1)+"%</strong></span></div>"+'<div class="bar-t"><div class="bar-f" style="width:'+pct.toFixed(1)+"%;background:"+bc+'"></div></div></div>';
+  }).join("");
 }
+
+function navCells(h){
+  var vsPeak=h.peakNav>0&&h.nav>0?(h.nav-h.peakNav)/h.peakNav*100:null;
+  return"<td>"+(h.nav?h.nav.toLocaleString("en-IN"):"\u2014")+"</td><td style='color:#ef9f27'>"+(h.peakNav?h.peakNav.toLocaleString("en-IN"):"\u2014")+"</td>"+
+    (vsPeak===null?"<td>\u2014</td>":"<td style='color:"+signColor(vsPeak)+"'>"+(vsPeak>=0?"+":"")+vsPeak.toFixed(1)+"%</td>");
+}
+function erCell(h){return"<td>"+(h.er?h.er.toFixed(2)+"%":"\u2014")+"</td>";}
 
 function renderHoldings(){
-  var m=G.master,tI=G.tI,tC=G.tC,tpl=tI>0?(tC-tI)/tI*100:0;
+  var tI=G.tI,tC=G.tC,tpl=tI>0?(tC-tI)/tI*100:0;
   var tb=g("tb-h");tb.innerHTML="";
-  m.forEach(function(h){
-    var gl=h.inv>0?(h.cur-h.inv)/h.inv*100:0,adj=h.alloc-h.target;
-    var hasPk=h.peakNav>0&&h.nav>0,nvp=hasPk?(h.nav-h.peakNav)/h.peakNav*100:null;
-    var tr=document.createElement("tr");
-    tr.innerHTML="<td>"+h.fund+"</td><td>"+f(h.inv)+"</td><td>"+(h.nav?h.nav.toLocaleString("en-IN"):"—")+"</td>"+"<td style='color:#ef9f27'>"+(h.peakNav&&h.peakNav>0?h.peakNav.toLocaleString("en-IN"):"—")+"</td>"+"<td style='color:"+(nvp===null?"#9b99aa":nvp>=0?"#1d9e75":"#e24b4a")+"'>"+(nvp===null?"—":(nvp>=0?"+":"")+nvp.toFixed(1)+"%")+"</td>"+"<td>"+f(h.cur)+"</td>"+"<td style='color:"+(gl>=0?"#1d9e75":"#e24b4a")+"'>"+(gl>=0?"+":"")+gl.toFixed(2)+"%</td>"+"<td>"+h.alloc.toFixed(2)+"%</td><td>"+h.target+"%</td>"+"<td style='color:"+(adj>2?"#e24b4a":adj<-2?"#1d9e75":"#ef9f27")+"'>"+(adj>0?"+":"")+adj.toFixed(2)+"%</td>"+"<td>"+h.er.toFixed(2)+"%</td>";
-    tb.appendChild(tr);
+  G.master.forEach(function(h){
+    var dev=h.alloc-h.target;
+    addRow(tb,"<td style='color:#e8e6f0;font-weight:500'>"+esc(h.fund)+"</td><td>"+f(h.inv)+"</td>"+navCells(h)+"<td>"+f(h.cur)+"</td>"+pctCell(gainPct(h))+
+      "<td>"+h.alloc.toFixed(2)+"%</td><td>"+h.target.toFixed(2)+"%</td><td>"+bandText(h)+"</td>"+
+      "<td style='color:"+STATUS[status(h)].color+"'>"+(dev>0?"+":"")+dev.toFixed(2)+"%</td>"+erCell(h));
+    h.parts.forEach(function(p){
+      addRow(tb,"<td style='padding-left:24px;font-size:11px'>\u21b3 "+esc(p.fund)+" <span style='color:#6b6979'>(included above)</span></td><td>"+f(p.inv)+"</td>"+navCells(p)+"<td>"+f(p.cur)+"</td>"+pctCell(gainPct(p))+
+        "<td>"+(p.alloc?p.alloc.toFixed(2)+"%":"\u2014")+"</td><td></td><td></td><td></td>"+erCell(p));
+    });
   });
-  var tf=g("tf-h");tf.innerHTML="<tr style='font-weight:600;border-top:2px solid #3a3a48'><td>Total</td><td>"+f(tI)+"</td><td>—</td><td>—</td><td>—</td><td>"+f(tC)+"</td><td style='color:"+(tpl>=0?"#1d9e75":"#e24b4a")+"'>"+(tpl>=0?"+":"")+tpl.toFixed(2)+"%</td><td>100%</td><td>—</td><td>—</td><td>—</td></tr>";
+  if(G.cash.cur>0)addRow(tb,"<td style='color:#e8e6f0;font-weight:500'>Cash</td><td>"+f(G.cash.cur)+"</td><td>\u2014</td><td>\u2014</td><td>\u2014</td><td>"+f(G.cash.cur)+"</td><td>\u2014</td><td>"+G.cash.alloc.toFixed(2)+"%</td><td>\u2014</td><td>\u2014</td><td>\u2014</td><td>\u2014</td>");
+  g("tf-h").innerHTML="<tr style='font-weight:600;border-top:2px solid #3a3a48'><td>Total</td><td>"+f(tI)+"</td><td>\u2014</td><td>\u2014</td><td>\u2014</td><td>"+f(tC)+"</td>"+pctCell(tpl)+"<td>100%</td><td>\u2014</td><td>\u2014</td><td>\u2014</td><td>\u2014</td></tr>";
+
+  g("class-card").style.display=G.classes.length?"":"none";
+  var tc=g("tb-class");tc.innerHTML="";
+  G.classes.forEach(function(h){
+    addRow(tc,"<td style='color:#e8e6f0;font-weight:500;text-transform:capitalize'>"+esc(h.fund)+"</td><td>"+f(h.cur)+"</td><td>"+h.alloc.toFixed(2)+"%</td><td>"+(h.target?h.target.toFixed(2)+"%":"\u2014")+"</td><td>"+(h.std?h.std.toFixed(2)+"%":"\u2014")+"</td>");
+  });
 }
 
+function sum(list,key){return list.reduce(function(s,x){return s+(x[key]||0);},0);}
+function capLabel(x){return x.type.slice(0,3)+(x.val<0?"L":"G");}
+
 function renderTxn(){
-  var data=G.curTxn==="1"?G.t1:G.t2,is1=G.curTxn==="1";
+  var fy=G.fy[G.curTxn],label="FY "+FY_LABELS[G.curTxn];
+  document.querySelectorAll("#fy-btns button").forEach(function(b,i){b.style.cssText=i===G.curTxn?"border-color:#7f77dd;color:#7f77dd":"";});
+  if(!fy)return;
+  var data=fy.txns,cl=fy.cap;
   var bys=data.filter(function(t){return t.type==="BUY";}),sls=data.filter(function(t){return t.type==="SELL";});
-  var tB=bys.reduce(function(s,t){return s+(t.amt||0);},0),tS=sls.reduce(function(s,t){return s+(t.amt||0);},0);
-  var cl=G.cl,tSTCL=cl.filter(function(x){return x.type==="STCL";}).reduce(function(s,x){return s+x.val;},0);
-  var tLTCL=cl.filter(function(x){return x.type==="LTCL";}).reduce(function(s,x){return s+x.val;},0);
-  g("txn-title").textContent="FY "+(is1?"2024\u201325":"2025\u201326")+" \u00b7 "+data.length+" transactions";
-  var mc=g("txn-mc");mc.innerHTML="";
+  var tB=sum(bys,"amt"),tS=sum(sls,"amt");
+  g("txn-title").textContent=label+" \u00b7 "+data.length+" transactions";
   var cards=[["Bought",f(tB),bys.length+" txns","#1d9e75"],["Sold",f(tS),sls.length+" txns","#e24b4a"],["Net deployed",f(tB-tS),"Buy\u2212Sell",""]];
-  if(is1&&tSTCL)cards.push(["Total STCL",f(Math.abs(tSTCL)),"Short term loss","#e24b4a"]);
-  if(is1&&tLTCL)cards.push(["Total LTCL",f(Math.abs(tLTCL)),"Long term loss","#e24b4a"]);
-  cards.forEach(function(c){var d=document.createElement("div");d.className="mc";d.innerHTML='<div class="ml">'+c[0]+'</div><div class="mv" style="color:'+(c[3]||"#e8e6f0")+'">'+c[1]+'</div><div class="ms">'+c[2]+"</div>";mc.appendChild(d);});
+  [["STCL","short-term"],["LTCL","long-term"]].forEach(function(k){
+    var net=sum(cl.filter(function(x){return x.type===k[0];}),"val");
+    if(net)cards.push(["Net "+k[1],signed(net),net<0?"Realised loss":"Realised gain",signColor(net)]);
+  });
+  g("txn-mc").innerHTML=cards.map(function(c){return'<div class="mc"><div class="ml">'+c[0]+'</div><div class="mv" style="color:'+(c[3]||"#e8e6f0")+'">'+c[1]+'</div><div class="ms">'+c[2]+"</div></div>";}).join("");
 
-  var bf={};bys.forEach(function(t){var k=t.fund.split(" ").slice(0,2).join(" ");bf[k]=(bf[k]||0)+t.amt;});
-  kc("cTxn");if(Object.keys(bf).length)G.charts.txn=new Chart(g("cTxn"),{type:"bar",data:{labels:Object.keys(bf),datasets:[{data:Object.values(bf),backgroundColor:COLS,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:"#6b6979",font:{size:9},maxRotation:30},grid:{display:false}},y:{ticks:{color:"#6b6979",font:{size:10},callback:function(v){return"\u20b9"+Math.round(v/1000)+"k";}},grid:{color:"rgba(255,255,255,.04)"}}}}});
+  var bf={};bys.forEach(function(t){var k=shortName(t.fund);bf[k]=(bf[k]||0)+t.amt;});
+  kc("cTxn");if(Object.keys(bf).length)G.charts.txn=new Chart(g("cTxn"),{type:"bar",data:{labels:Object.keys(bf),datasets:[{data:Object.values(bf),backgroundColor:COLS,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return f(c.raw);}}}},scales:{x:{ticks:{color:"#6b6979",font:{size:9},maxRotation:30},grid:{display:false}},y:{ticks:{color:"#6b6979",font:{size:10},callback:function(v){return fL(v);}},grid:{color:"rgba(255,255,255,.04)"}}}}});
 
-  var capEl=g("cap-loss");capEl.innerHTML="";
-  if(is1&&cl.length){
-    var holders=[];cl.forEach(function(x){if(holders.indexOf(x.holder)<0)holders.push(x.holder);});
-    var hd=document.createElement("div");hd.style.cssText="margin-bottom:14px";
-    hd.innerHTML="<div style='font-weight:600;font-size:13px;margin-bottom:10px'>Capital loss \u2014 FY 2024\u201325</div>";
-    holders.forEach(function(h){if(!h)return;
-      var hf=cl.filter(function(x){return x.holder===h;});
-      var hs=hf.filter(function(x){return x.type==="STCL";}).reduce(function(s,x){return s+x.val;},0);
-      var hl=hf.filter(function(x){return x.type==="LTCL";}).reduce(function(s,x){return s+x.val;},0);
-      var rows=hf.map(function(ff){return"<tr><td style='color:#e8e6f0'>"+ff.fund+"</td><td><span style='background:"+(ff.type==="STCL"?"#2e2010":"#3a1515")+";color:"+(ff.type==="STCL"?"#fac775":"#f09595")+";font-size:10px;padding:2px 6px;border-radius:3px'>"+ff.type+"</span></td><td style='color:#e24b4a;text-align:right'>"+f(Math.abs(ff.val))+"</td></tr>";}).join("");
-      var sec=document.createElement("div");sec.style.cssText="background:#1e1e28;border-radius:8px;padding:12px 14px;margin-bottom:10px;border-left:3px solid #a32d2d";
-      sec.innerHTML="<div style='display:flex;justify-content:space-between;margin-bottom:8px'><span style='font-weight:600;color:#e8e6f0'>"+h+"</span><span style='font-size:12px;color:#9b99aa'>STCL: <span style='color:#e24b4a'>"+f(Math.abs(hs))+"</span> | LTCL: <span style='color:#e24b4a'>"+f(Math.abs(hl))+"</span></span></div><table style='width:100%;border-collapse:collapse'><thead><tr><th style='font-size:11px;color:#6b6979;padding:5px 8px;border-bottom:1px solid #2e2e3a'>Fund</th><th style='font-size:11px;color:#6b6979;padding:5px 8px;border-bottom:1px solid #2e2e3a'>Type</th><th style='font-size:11px;color:#6b6979;padding:5px 8px;border-bottom:1px solid #2e2e3a;text-align:right'>Amount</th></tr></thead><tbody>"+rows+"</tbody></table>";
-      hd.appendChild(sec);
-    });
-    capEl.appendChild(hd);
-  }
+  renderCapital(cl,label);
 
   var tb=g("tb-txn");tb.innerHTML="";
-  data.forEach(function(t){var tr=document.createElement("tr");tr.innerHTML="<td style='color:#e8e6f0;font-weight:500'>"+t.fund+"</td><td>"+t.date+"</td><td><span style='background:"+(t.type==="BUY"?"#0e2e20":"#3a1515")+";color:"+(t.type==="BUY"?"#9fe1cb":"#f09595")+";font-size:10px;padding:2px 6px;border-radius:3px'>"+t.type+"</span></td><td>"+(t.units?t.units.toFixed(3):"—")+"</td><td>"+f(t.amt)+"</td><td>"+(t.cur?f(t.cur):"—")+"</td><td style='color:"+(t.gl>0?"#1d9e75":t.gl<0?"#e24b4a":"#9b99aa")+"'>"+(t.gl?t.gl.toFixed(2)+"%":"—")+"</td>";tb.appendChild(tr);});
+  data.forEach(function(t){
+    var gl=t.cur&&t.amt?(t.cur-t.amt)/t.amt*100:null,isBuy=t.type==="BUY";
+    var usd=t.usd&&!G_HIDDEN?" <span style='color:#6b6979'>($"+t.usd.toLocaleString("en-US")+")</span>":"";
+    addRow(tb,"<td style='color:#e8e6f0;font-weight:500'>"+esc(t.fund)+"</td><td>"+t.date+"</td><td><span style='background:"+(isBuy?"#0e2e20":"#3a1515")+";color:"+(isBuy?"#9fe1cb":"#f09595")+";font-size:10px;padding:2px 6px;border-radius:3px'>"+t.type+"</span></td><td>"+(t.units?t.units.toLocaleString("en-IN",{minimumFractionDigits:3,maximumFractionDigits:t.units<1?8:3}):"\u2014")+"</td><td>"+f(t.amt)+usd+"</td><td>"+(t.cur?f(t.cur):"\u2014")+"</td>"+(gl===null?"<td>\u2014</td>":pctCell(gl)));
+  });
+}
+
+function renderCapital(cl,label){
+  var capEl=g("cap-loss");capEl.innerHTML="";
+  if(!cl.length)return;
+  var holders=cl.map(function(x){return x.holder;}).filter(function(h,i,all){return all.indexOf(h)===i;});
+  capEl.innerHTML="<div style='font-weight:600;font-size:13px;margin-bottom:10px'>Realised capital gain / loss \u2014 "+label+"</div>"+holders.map(function(h){
+    var own=cl.filter(function(x){return x.holder===h;}),net=sum(own,"val");
+    var rows=own.map(function(x){return"<tr><td style='color:#e8e6f0'>"+esc(x.fund)+"</td><td><span style='background:"+(x.val<0?"#3a1515":"#0e2e20")+";color:"+(x.val<0?"#f09595":"#9fe1cb")+";font-size:10px;padding:2px 6px;border-radius:3px'>"+capLabel(x)+"</span></td><td style='color:"+signColor(x.val)+";text-align:right'>"+signed(x.val)+"</td></tr>";}).join("");
+    return"<div style='background:#1e1e28;border-radius:8px;padding:12px 14px;margin-bottom:14px;border-left:3px solid "+signColor(net)+"'><div style='display:flex;justify-content:space-between;margin-bottom:8px'><span style='font-weight:600;color:#e8e6f0'>"+esc(h||"\u2014")+"</span><span style='font-size:12px;color:"+signColor(net)+"'>Net "+signed(net)+"</span></div><table><thead><tr><th>Fund</th><th>Type</th><th style='text-align:right'>Amount</th></tr></thead><tbody>"+rows+"</tbody></table></div>";
+  }).join("");
 }
 
 function renderMonthly(){
-  var mon=G.mon,wb=mon.filter(function(r){return r.inv>0&&r.cur>0;});
-  kc("cMPL");if(wb.length)G.charts.mpl=new Chart(g("cMPL"),{type:"bar",data:{labels:wb.map(function(r){return r.m;}),datasets:[{data:wb.map(function(r){return r.cur-r.inv;}),backgroundColor:wb.map(function(r){return r.cur>=r.inv?"rgba(29,158,117,.7)":"rgba(226,75,74,.7)";}),borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:"#6b6979",font:{size:10},maxRotation:45},grid:{display:false}},y:{ticks:{color:"#6b6979",font:{size:10},callback:function(v){return(v>=0?"+":"")+Math.round(v/1000)+"k";}},grid:{color:"rgba(255,255,255,.04)"}}}}});
+  var mon=G.mon,wb=mon.filter(function(r){return r.inv>0;});
+  kc("cMPL");if(wb.length)G.charts.mpl=new Chart(g("cMPL"),{type:"bar",data:{labels:wb.map(function(r){return r.m;}),datasets:[{data:wb.map(function(r){return r.cur-r.inv;}),backgroundColor:wb.map(function(r){return r.cur>=r.inv?"rgba(29,158,117,.7)":"rgba(226,75,74,.7)";}),borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return signed(c.raw);}}}},scales:{x:{ticks:{color:"#6b6979",font:{size:10},maxRotation:45},grid:{display:false}},y:{ticks:{color:"#6b6979",font:{size:10},callback:function(v){return G_HIDDEN?"\u20b9***":(v<0?"\u2013":"")+fL(Math.abs(v));}},grid:{color:"rgba(255,255,255,.04)"}}}}});
   var tb=g("tb-mon");tb.innerHTML="";
-  mon.forEach(function(r){var pl=r.inv>0?r.cur-r.inv:null,plp=pl&&r.inv?pl/r.inv*100:null;var tr=document.createElement("tr");tr.innerHTML="<td style='color:#e8e6f0;font-weight:500'>"+r.m+"</td><td>"+f(r.cur)+"</td><td>"+(r.inv>0?f(r.inv):"—")+"</td><td style='color:"+(pl>0?"#1d9e75":pl<0?"#e24b4a":"#9b99aa")+"'>"+(pl?(pl>=0?"+ ":"– ")+f(Math.abs(pl)):"—")+"</td><td style='color:"+(plp>0?"#1d9e75":plp<0?"#e24b4a":"#9b99aa")+"'>"+(plp?plp.toFixed(2)+"%":"—")+"</td><td style='color:#1d9e75'>"+(r.add&&r.add>0?"+"+f(r.add):"—")+"</td>";tb.appendChild(tr);});
+  mon.forEach(function(r){
+    var pl=r.cur-r.inv;
+    addRow(tb,"<td style='color:#e8e6f0;font-weight:500'>"+esc(r.m)+"</td><td>"+f(r.cur)+"</td>"+(r.inv>0?"<td>"+f(r.inv)+"</td><td style='color:"+signColor(pl)+"'>"+signed(pl)+"</td>"+pctCell(pl/r.inv*100):"<td>\u2014</td><td>\u2014</td><td>\u2014</td>")+
+      "<td style='color:"+signColor(r.add)+"'>"+(r.add?signed(r.add):"\u2014")+"</td><td>"+esc(r.note)+"</td>");
+  });
+}
+
+// ---- FIRE plan maths ----
+var MS_PER_YEAR=365.25*864e5,SIP_CAGR=0.12;
+function fireGoal(){return G.plan[G.plan.length-1];}
+function currentPlanIndex(){
+  var now=new Date(),idx=0;
+  G.plan.forEach(function(x,i){if(x.date<=now)idx=i;});
+  return idx;
+}
+function yearsUntil(date){return Math.max(0,(date-new Date())/MS_PER_YEAR);}
+// Total built up by investing 1 per month for the given years at an annual rate.
+function sipFactor(rate,years){return(Math.pow(1+rate,years)-1)/(Math.pow(1+rate,1/12)-1);}
+function neededSip(){
+  var goal=fireGoal(),years=yearsUntil(goal.date);
+  if(!years)return 0;
+  return Math.max(0,(goal.need*100000-G.tC*Math.pow(1+SIP_CAGR,years))/sipFactor(SIP_CAGR,years));
+}
+function project(rate,sip,date){var y=yearsUntil(date);return G.tC*Math.pow(1+rate,y)+sip*sipFactor(rate,y);}
+
+function patchStaticAmounts(){
+  var goal=fireGoal(),born=goal.year-goal.age,target=goal.need*100000;
+  st("m-fp-sub","of "+f(target)+" target");
+  st("m-days",Math.max(0,Math.round((goal.date-new Date())/864e5)).toLocaleString("en-IN"));
+  st("m-days-sub",goal.d);
+  st("fp-dob","01 Feb "+born);
+  st("fp-age","Age "+Math.floor((new Date()-new Date(born,1,1))/MS_PER_YEAR)+"y today");
+  st("fp-date",goal.d);st("fp-date-sub","Turning "+goal.age);
+  st("fp-target",f(target));
+  st("fp-target-sub","25\u00d7 "+f(target/25)+" annual");
+  st("fp-sip",G.tC?f(neededSip()):"\u2014");
 }
 
 function renderFIRE(){
-  var cL=G.tC/100000,SIP=1.12;
-  var p10=[cL],p12=[cL],p15=[cL],c10=cL,c12=cL,c15=cL;
-  [10.3,12,12,12,12,12,12,12,12,12,12,12,12,12,12].forEach(function(mo){c10=c10*(1+0.10*(mo/12))+SIP*mo;c12=c12*(1+0.12*(mo/12))+SIP*mo;c15=c15*(1+0.15*(mo/12))+SIP*mo;p10.push(+c10.toFixed(2));p12.push(+c12.toFixed(2));p15.push(+c15.toFixed(2));});
-  kc("cFire");G.charts.fire=new Chart(g("cFire"),{type:"line",data:{labels:MS.map(function(x){return x.d.replace("01 ","");}),datasets:[{label:"Required",data:MS.map(function(x){return x.need;}),borderColor:"#e24b4a",borderWidth:2,borderDash:[4,3],pointRadius:4,pointBackgroundColor:"#e24b4a",tension:.3,fill:false},{label:"@10%",data:p10,borderColor:"#ef9f27",tension:.4,pointRadius:2,borderWidth:1.5,borderDash:[3,3],fill:false},{label:"@12%",data:p12,borderColor:"#7f77dd",backgroundColor:"rgba(127,119,221,.1)",fill:true,tension:.4,pointRadius:2,borderWidth:2},{label:"@15%",data:p15,borderColor:"#1d9e75",tension:.4,pointRadius:2,borderWidth:1.5,borderDash:[2,2],fill:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:"#9b99aa",font:{size:11},boxWidth:12}}},scales:{x:{ticks:{color:"#6b6979",font:{size:9},maxRotation:45},grid:{color:"rgba(255,255,255,.04)"}},y:{ticks:{color:"#6b6979",font:{size:10},callback:function(v){return v>=100?"\u20b9"+(v/100).toFixed(1)+"Cr":"\u20b9"+v+"L";}},grid:{color:"rgba(255,255,255,.04)"}}}}});
-  function fL2(v){var s=v>=100?"\u20b9"+(v/100).toFixed(2)+" Cr":"\u20b9"+v.toFixed(1)+"L";return G_HIDDEN?s.replace(/[\u20b9₹][\d.,\s]+(Cr|L)?/g,"\u20b9***"):s;}
+  var plan=G.plan,cL=G.tC/100000,now=currentPlanIndex(),sip=neededSip();
+  function line(rate){return plan.map(function(x,i){return i<now?null:i===now?cL:+(project(rate,sip,x.date)/100000).toFixed(2);});}
+  var lines=[[line(.10),"#ef9f27"],[line(.12),"#7f77dd"],[line(.15),"#1d9e75"]];
+  kc("cFire");G.charts.fire=new Chart(g("cFire"),{type:"line",data:{labels:plan.map(function(x){return x.d.replace("01 ","");}),datasets:[{label:"Required",data:plan.map(function(x){return x.need;}),borderColor:"#e24b4a",borderWidth:2,borderDash:[4,3],pointRadius:4,pointBackgroundColor:"#e24b4a",tension:.3,fill:false},{label:"@10%",data:lines[0][0],borderColor:"#ef9f27",tension:.4,pointRadius:2,borderWidth:1.5,borderDash:[3,3],fill:false},{label:"@12%",data:lines[1][0],borderColor:"#7f77dd",backgroundColor:"rgba(127,119,221,.1)",fill:true,tension:.4,pointRadius:2,borderWidth:2},{label:"@15%",data:lines[2][0],borderColor:"#1d9e75",tension:.4,pointRadius:2,borderWidth:1.5,borderDash:[2,2],fill:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:"#9b99aa",font:{size:11},boxWidth:12}},tooltip:{callbacks:{label:function(c){return c.dataset.label+": "+f(c.raw*100000);}}}},scales:{x:{ticks:{color:"#6b6979",font:{size:9},maxRotation:45},grid:{color:"rgba(255,255,255,.04)"}},y:{ticks:{color:"#6b6979",font:{size:10},callback:function(v){return fL(v*100000);}},grid:{color:"rgba(255,255,255,.04)"}}}}});
+
   var tb=g("tb-fire");tb.innerHTML="";
-  MS.forEach(function(x,i){var pr10=p10[i]||0,pr12=p12[i]||0,pr15=p15[i]||0,on=cL>=x.need,isN=i===1,isF=i===15;var bc=x.age<=32?"#3a1515":x.age<=37?"#2e2010":"#0e2e20",tc=x.age<=32?"#f09595":x.age<=37?"#fac775":"#9fe1cb";var tr=document.createElement("tr");if(isF)tr.style.background="#0d2818";if(isN)tr.style.background="#0d1c38";tr.innerHTML="<td style='color:#e8e6f0;font-weight:500'>"+x.d+"</td><td>"+x.age+"</td><td style='color:#e8e6f0;font-weight:600'>"+fL2(x.need)+"</td><td style='color:"+(pr10>=x.need?"#1d9e75":"#ef9f27")+"'>"+fL2(pr10)+"</td><td style='color:"+(pr12>=x.need?"#1d9e75":"#ef9f27")+"'>"+fL2(pr12)+"</td><td style='color:"+(pr15>=x.need?"#1d9e75":"#5dcaa5")+"'>"+fL2(pr15)+"</td><td><span style='background:"+(i===0?"#25252f":isN?"#0e1e3a":on?"#0e2e20":"#25252f")+";color:"+(i===0?"#9b99aa":isN?"#b5d4f4":on?"#9fe1cb":"#9b99aa")+";font-size:10px;padding:2px 6px;border-radius:3px'>"+(i===0?"Historical":isN?"You are here":on?"\u2713 Done":"Upcoming")+"</span></td><td>"+x.eq+"%</td><td>"+x.gold+"%</td><td>"+x.debt+"%</td><td><span style='background:"+bc+";color:"+tc+";font-size:10px;padding:2px 6px;border-radius:3px'>"+x.prof+"</span></td>";tb.appendChild(tr);});
+  plan.forEach(function(x,i){
+    var isNow=i===now,done=x.need&&cL>=x.need;
+    var badge=isNow?["You are here","#0e1e3a","#b5d4f4"]:i<now?["Historical","#25252f","#9b99aa"]:done?["\u2713 Reached early","#0e2e20","#9fe1cb"]:["Upcoming","#25252f","#9b99aa"];
+    var bc=x.age<=32?"#3a1515":x.age<=37?"#2e2010":"#0e2e20",tc=x.age<=32?"#f09595":x.age<=37?"#fac775":"#9fe1cb";
+    var tr=addRow(tb,"<td style='color:#e8e6f0;font-weight:500'>"+x.d+"</td><td>"+x.age+"</td><td style='color:#e8e6f0;font-weight:600'>"+(x.need?f(x.need*100000):"\u2014")+"</td>"+
+      lines.map(function(l){var v=l[0][i];return i<=now?"<td>\u2014</td>":"<td style='color:"+(v>=x.need-.01?"#1d9e75":"#ef9f27")+"'>"+f(v*100000)+"</td>";}).join("")+
+      "<td><span style='background:"+badge[1]+";color:"+badge[2]+";font-size:10px;padding:2px 6px;border-radius:3px;white-space:nowrap'>"+badge[0]+"</span></td><td>"+x.eq+"%</td><td>"+x.gold+"%</td><td>"+x.debt+"%</td><td><span style='background:"+bc+";color:"+tc+";font-size:10px;padding:2px 6px;border-radius:3px;white-space:nowrap'>"+esc(x.prof)+"</span></td>");
+    if(isNow)tr.style.background="#0d1c38";
+    if(i===plan.length-1)tr.style.background="#0d2818";
+  });
 }
+
+// ---- Rebalance ----
+var FALLBACK_BAND=2; // percentage points, for rows where the sheet gives no Min%/Max%
+var STATUS={
+  over:{color:"#e24b4a",border:"#e24b4a",action:"\u2193 Reduce / stop SIP"},
+  under:{color:"#1d9e75",border:"#1d9e75",action:"\u2191 Increase SIP"},
+  ok:{color:"#9b99aa",border:"#2e2e3a",action:"\u2713 Within band"}
+};
+function band(h){return h.max>0?[h.min,h.max]:[Math.max(0,h.target-FALLBACK_BAND),h.target+FALLBACK_BAND];}
+function bandText(h){return h.max>0?h.min.toFixed(1)+"\u2013"+h.max.toFixed(1)+"%":"\u2014";}
+function status(h){var b=band(h);return h.alloc>b[1]?"over":h.alloc<b[0]?"under":"ok";}
+function fundCount(m,s){var n=m.filter(function(h){return status(h)===s;}).length;return n+" fund"+(n!==1?"s":"");}
 
 function renderRebalance(){
   var m=G.master;if(!m.length)return;
-  var tC=G.tC,inv=G.inv;
-  var over=m.filter(function(h){return h.alloc-h.target>2;}).length;
-  var under=m.filter(function(h){return h.target-h.alloc>2;}).length;
-  st("r-inv",f(inv));st("r-tot",f(tC));
-  st("r-over",over+" fund"+(over!==1?"s":""));
-  st("r-under",under+" fund"+(under!==1?"s":""));
-  var rl=g("reb-list");rl.innerHTML="";
-  m.forEach(function(h){var adj=h.alloc-h.target,isOver=adj>2,isUnder=adj<-2;var action=isOver?"\u2193 Reduce / stop SIP":isUnder?"\u2191 Increase SIP":"\u2713 On target";var ac=isOver?"#e24b4a":isUnder?"#1d9e75":"#6b6979",bl=isOver?"#e24b4a":isUnder?"#1d9e75":"#2e2e3a";var amt=h.nti,amtHTML=amt===0?"—":amt>0?"<span style='color:#1d9e75'>+ "+f(Math.abs(amt))+"</span>":"<span style='color:#e24b4a'>\u2013 "+f(Math.abs(amt))+"</span>";var hasPE=h.pe>0,peBg=!hasPE?null:h.pe>1.2?"#3a1515":h.pe>1.0?"#2e2010":"#0e2e20",peClr=!hasPE?null:h.pe>1.2?"#f09595":h.pe>1.0?"#fac775":"#9fe1cb";var div=document.createElement("div");div.className="rc";div.style.borderLeft="3px solid "+bl;div.style.borderRadius="0 6px 6px 0";div.innerHTML="<div style='flex:1;min-width:0'><div style='display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:4px'><span style='font-size:13px;font-weight:500;color:#e8e6f0'>"+h.fund+"</span>"+(hasPE?"<span style='background:"+peBg+";color:"+peClr+";font-size:10px;padding:2px 7px;border-radius:3px;font-weight:600'>PE "+h.pe.toFixed(2)+"</span>":"")+"</div><div style='display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:#9b99aa'><span>Current: <strong style='color:#e8e6f0'>"+h.alloc.toFixed(1)+"%</strong></span><span>Target: <strong style='color:#e8e6f0'>"+h.target+"%</strong></span><span>Dev: <strong style='color:"+ac+"'>"+(adj>0?"+":"")+adj.toFixed(1)+"%</strong></span><span>Amount: <strong>"+amtHTML+"</strong></span></div></div><div style='font-size:12px;font-weight:500;color:"+ac+";text-align:right;min-width:120px;padding-left:8px;white-space:nowrap'>"+action+"</div>";rl.appendChild(div);});
-  kc("cReb");G.charts.reb=new Chart(g("cReb"),{type:"bar",data:{labels:m.map(function(h){return h.fund.split(" ").slice(0,2).join(" ");}),datasets:[{label:"Current %",data:m.map(function(h){return h.alloc;}),backgroundColor:"rgba(127,119,221,.7)",borderRadius:3},{label:"Target %",data:m.map(function(h){return h.target;}),backgroundColor:"rgba(29,158,117,.5)",borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:"#9b99aa",font:{size:11}}}},scales:{x:{ticks:{color:"#6b6979",font:{size:9},maxRotation:30},grid:{display:false}},y:{ticks:{color:"#6b6979",font:{size:10},callback:function(v){return v+"%";}},grid:{color:"rgba(255,255,255,.04)"}}}}});
+  st("r-inv",f(G.inv));st("r-tot",f(G.tC));st("r-liq",f(G.liquid));
+  st("r-over",fundCount(m,"over"));st("r-under",fundCount(m,"under"));
+  g("reb-list").innerHTML=m.map(function(h){
+    var adj=h.alloc-h.target,s=STATUS[status(h)];
+    var peTag=!(h.pe>0)?"":"<span style='background:"+(h.pe>1.2?"#3a1515":h.pe>1?"#2e2010":"#0e2e20")+";color:"+(h.pe>1.2?"#f09595":h.pe>1?"#fac775":"#9fe1cb")+";font-size:10px;padding:2px 7px;border-radius:3px;font-weight:600'>PE "+h.pe.toFixed(2)+"</span>";
+    function stat(label,value,color){return"<span>"+label+": <strong style='color:"+(color||"#e8e6f0")+"'>"+value+"</strong></span>";}
+    return"<div class='rc' style='border-left:3px solid "+s.border+";border-radius:0 6px 6px 0'><div style='flex:1;min-width:0'><div style='display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:4px'><span style='font-size:13px;font-weight:500;color:#e8e6f0'>"+esc(h.fund)+"</span>"+peTag+"</div><div style='display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:#9b99aa'>"+
+      stat("Current",h.alloc.toFixed(1)+"%")+stat("Target",h.target.toFixed(1)+"%")+stat("Band",bandText(h))+stat("Dev",(adj>0?"+":"")+adj.toFixed(1)+"%",s.color)+stat("Amount",h.nti?signed(h.nti):"\u2014",signColor(h.nti))+
+      "</div></div><div style='font-size:12px;font-weight:500;color:"+s.color+";text-align:right;min-width:120px;padding-left:8px;white-space:nowrap'>"+s.action+"</div></div>";
+  }).join("");
+  kc("cReb");G.charts.reb=new Chart(g("cReb"),{type:"bar",data:{labels:m.map(function(h){return shortName(h.fund);}),datasets:[{label:"Current %",data:m.map(function(h){return h.alloc;}),backgroundColor:"rgba(127,119,221,.7)",borderRadius:3},{label:"Target %",data:m.map(function(h){return h.target;}),backgroundColor:"rgba(29,158,117,.5)",borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:"#9b99aa",font:{size:11}}}},scales:{x:{ticks:{color:"#6b6979",font:{size:9},maxRotation:30},grid:{display:false}},y:{ticks:{color:"#6b6979",font:{size:10},callback:function(v){return v+"%";}},grid:{color:"rgba(255,255,255,.04)"}}}}});
 }
 </script>
 </body>
