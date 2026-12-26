@@ -205,7 +205,7 @@ tr:hover td{background:#1e1e28}
 
     <div id="tab-calculator" style="display:none">
       <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><span style="font-weight:600;font-size:13px">FIRE calculator</span><button class="btn-sm" id="calc-reset">Reset to my sheet</button></div>
+        <div style="font-weight:600;font-size:13px;margin-bottom:6px">FIRE calculator</div>
         <div class="calc-in">
           <div><label class="lbl" for="calc-expense">Present monthly expenses (₹)</label><input class="inp" id="calc-expense" inputmode="decimal"></div>
           <div><label class="lbl" for="calc-corpus">Present corpus (₹)</label><input class="inp" id="calc-corpus" inputmode="decimal"></div>
@@ -218,6 +218,21 @@ tr:hover td{background:#1e1e28}
       </div>
       <div class="mcs" id="calc-out" aria-live="polite"></div>
       <div class="ms">Corpus = 25× annual expenses at retirement (a 4% withdrawal rate). Savings assume monthly investing and compounding. An estimate, not advice. Method follows <a href="https://www.finlive.in/page/fire-calculator" target="_blank" rel="noopener noreferrer" style="color:#7f77dd">FinLive's FIRE calculator</a>.</div>
+
+      <div class="card" style="margin-top:20px">
+        <div style="font-weight:600;font-size:13px;margin-bottom:4px">If I retire today, how long will it last?</div>
+        <div class="ms">Uses the corpus, age, growth and inflation above. The first year's withdrawal is a share of the corpus; after that it rises with inflation every year.</div>
+        <div class="calc-in"><div><label class="lbl" for="calc-withdrawal">Withdrawal rate (% of corpus per year)</label><input class="inp" id="calc-withdrawal" inputmode="decimal"></div></div>
+        <div class="err" id="today-err" role="alert"></div>
+      </div>
+      <div id="today-out">
+        <div class="mcs" id="today-cards" aria-live="polite"></div>
+        <div class="card"><div style="font-weight:600;font-size:13px;margin-bottom:10px">Corpus left, in today's rupees</div><div class="cw" style="height:220px"><canvas id="cToday"></canvas></div></div>
+        <div class="card"><div style="font-weight:600;font-size:13px;margin-bottom:10px">If growth is different</div>
+          <div class="tw"><table><thead><tr><th>Growth after retiring</th><th id="today-h1"></th><th>At my present expenses</th></tr></thead><tbody id="tb-today"></tbody></table></div>
+        </div>
+        <div class="ms">Assumes the same growth every year. Taxes are not included, and a market fall in the first few years would shorten these figures. An estimate, not advice.</div>
+      </div>
     </div>
   </div>
 </div>
@@ -777,7 +792,7 @@ var CALC_AMOUNTS=["expense","corpus"];
 var calcEdits={}; // what the user typed; every other field follows the sheet
 function calcInputs(){
   var goal=fireGoal(),age=G.plan[currentPlanIndex()].age;
-  return Object.assign({expense:G.monthlyExpense,corpus:Math.round(G.tC),age:age,retireAge:goal.age,cagr:SIP_CAGR*100,inflation:5},calcEdits);
+  return Object.assign({expense:G.monthlyExpense,corpus:Math.round(G.tC),age:age,retireAge:goal.age,cagr:SIP_CAGR*100,inflation:5,withdrawal:4},calcEdits);
 }
 function calcProblem(c){
   if(!(c.expense>0))return"Enter your present monthly expenses.";
@@ -803,6 +818,7 @@ function renderCalculator(){
   renderCalcResult();
 }
 function renderCalcResult(){
+  renderRetireToday();
   var c=calcInputs(),problem=calcProblem(c),err=g("calc-err");
   err.textContent=problem;err.style.display=problem?"block":"none";
   if(problem){g("calc-out").innerHTML="";return;}
@@ -816,11 +832,67 @@ function renderCalcResult(){
     ["Future annual expenses",f(r.monthlyExpense*12),"in "+r.years+" years","#e8e6f0"]
   ].map(function(x){return'<div class="mc"><div class="ml">'+x[0]+'</div><div class="mv" style="color:'+x[3]+'">'+x[1]+'</div><div class="ms">'+x[2]+"</div></div>";}).join("");
 }
+// ---- Retire today: how long the corpus lasts ----
+var LAST_AGE=100,GROWTH_CASES=[6,8,10,12];
+function todayProblem(c){
+  if(!(c.corpus>0))return"Enter your present corpus.";
+  if(!(c.age>0)||c.age>=LAST_AGE)return"Current age must be below "+LAST_AGE+".";
+  if(!(c.withdrawal>0)||c.withdrawal>100)return"Withdrawal rate must be above 0 and at most 100%.";
+  if(c.cagr<0||c.cagr>50||c.inflation<0||c.inflation>50)return"Growth and inflation rates must be between 0 and 50%.";
+  return"";
+}
+// Spends at the start of each month, raises spending once a year, and stops at LAST_AGE. yearly holds balances in today's rupees.
+function drawdown(c,firstYearSpend,growth){
+  var balance=c.corpus,monthlyGrowth=Math.pow(1+growth/100,1/12),total=Math.ceil((LAST_AGE-c.age)*12),yearly=[];
+  for(var m=0;m<total;m++){
+    var prices=Math.pow(1+c.inflation/100,Math.floor(m/12)),spend=firstYearSpend/12*prices;
+    if(m%12===0)yearly.push(balance/prices);
+    if(balance<spend)return{months:m,yearly:yearly.concat(0)};
+    balance=(balance-spend)*monthlyGrowth;
+  }
+  var left=balance/Math.pow(1+c.inflation/100,total/12);
+  return{months:null,yearly:yearly.concat(left),left:left};
+}
+function lastsText(d){
+  if(d.months===null)return"Beyond age "+LAST_AGE;
+  var y=Math.floor(d.months/12),m=d.months%12;
+  return y+" yr"+(m?" "+m+" mo":"");
+}
+function lastsDetail(d,c){return d.months===null?f(d.left)+" left, in today's rupees":"Runs out at age "+Math.floor(c.age+d.months/12);}
+function lastsColor(d){return d.months===null?"#1d9e75":"#ef9f27";}
+
+function renderRetireToday(){
+  var c=calcInputs(),problem=todayProblem(c),err=g("today-err");
+  err.textContent=problem;err.style.display=problem?"block":"none";
+  g("today-out").style.display=problem?"none":"";
+  if(problem)return;
+  var byRate=c.corpus*c.withdrawal/100,byExpense=c.expense*12,hasExpense=c.expense>0;
+  var rateRun=drawdown(c,byRate,c.cagr),expenseRun=hasExpense?drawdown(c,byExpense,c.cagr):null;
+  var cards=[
+    ["At "+c.withdrawal+"% it lasts",lastsText(rateRun),lastsDetail(rateRun,c),lastsColor(rateRun)],
+    [c.withdrawal+"% gives you",f(byRate/12)+" /mo",f(byRate)+" in the first year","#7f77dd"]
+  ];
+  if(hasExpense)cards.push(
+    ["At my expenses it lasts",lastsText(expenseRun),lastsDetail(expenseRun,c),lastsColor(expenseRun)],
+    ["My expenses need",f(c.expense)+" /mo",(byExpense/c.corpus*100).toFixed(1)+"% of corpus per year",byExpense>byRate?"#e24b4a":"#1d9e75"],
+    ["Corpus needed today",f(byExpense/c.withdrawal*100),"for my expenses to be "+c.withdrawal+"%","#e8e6f0"]);
+  g("today-cards").innerHTML=cards.map(function(x){return'<div class="mc"><div class="ml">'+x[0]+'</div><div class="mv" style="color:'+x[3]+'">'+x[1]+'</div><div class="ms">'+x[2]+"</div></div>";}).join("");
+
+  g("today-h1").textContent="At "+c.withdrawal+"% withdrawal";
+  function cell(spend,growth){var d=drawdown(c,spend,growth);return"<td style='color:"+lastsColor(d)+"'>"+lastsText(d)+(d.months===null?"":" (age "+Math.floor(c.age+d.months/12)+")")+"</td>";}
+  g("tb-today").innerHTML=GROWTH_CASES.map(function(r){return"<tr><td style='color:#e8e6f0;font-weight:500'>"+r+"%</td>"+cell(byRate,r)+(hasExpense?cell(byExpense,r):"<td>\u2014</td>")+"</tr>";}).join("");
+
+  function dataset(label,run,color){return{label:label,data:run.yearly,borderColor:color,tension:.2,pointRadius:0,borderWidth:2,fill:false};}
+  var sets=[dataset(c.withdrawal+"% withdrawal",rateRun,"#7f77dd")];
+  if(hasExpense)sets.push(dataset("My present expenses",expenseRun,"#ef9f27"));
+  var ages=[];for(var a=c.age;a<LAST_AGE;a++)ages.push(a);ages.push(LAST_AGE);
+  kc("cToday");G.charts.today=new Chart(g("cToday"),{type:"line",data:{labels:ages,datasets:sets},options:{animation:false,responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{labels:{color:"#9b99aa",font:{size:11},boxWidth:12}},tooltip:{callbacks:{title:function(t){return"Age "+t[0].label;},label:function(t){return t.dataset.label+": "+f(t.raw);}}}},scales:{x:{title:{display:true,text:"Age",color:"#6b6979"},ticks:{color:"#6b6979",font:{size:10},maxTicksLimit:15},grid:{color:"rgba(255,255,255,.04)"}},y:{beginAtZero:true,ticks:{color:"#6b6979",font:{size:10},callback:function(v){return fL(v);}},grid:{color:"rgba(255,255,255,.04)"}}}}});
+}
+
 Object.keys(calcInputs()).forEach(function(k){
   g("calc-"+k).addEventListener("input",function(e){if(e.target.readOnly)return;calcEdits[k]=nv(e.target.value);renderCalcResult();});
   g("calc-"+k).addEventListener("change",renderCalculator);
 });
-g("calc-reset").addEventListener("click",function(){calcEdits={};renderCalculator();});
 </script>
 </body>
 </html>
