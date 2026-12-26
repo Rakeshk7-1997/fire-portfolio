@@ -258,7 +258,7 @@ details{margin:14px 0}summary{cursor:pointer;color:var(--soft);font-size:13px;ma
         <div class="mc"><div class="ml">DOB</div><div class="mv" id="fp-dob">—</div><div class="ms" id="fp-age">—</div></div>
         <div class="mc"><div class="ml">FIRE date</div><div class="mv" style="color:#9085e9" id="fp-date">—</div><div class="ms" id="fp-date-sub">—</div></div>
         <div class="mc"><div class="ml">FIRE target</div><div class="mv pos" id="fp-target">—</div><div class="ms" id="fp-target-sub">—</div></div>
-        <div class="mc"><div class="ml">SIP needed</div><div class="mv neu" id="fp-sip">—</div><div class="ms">per month @ 12% CAGR</div></div>
+        <div class="mc"><div class="ml">SIP needed</div><div class="mv neu" id="fp-sip">—</div><div class="ms">per month @ 10% CAGR</div></div>
       </div>
       <div class="card"><div class="hr"><label class="h" for="sip">What if I invest <span id="sip-val" style="color:var(--accent)">—</span>?</label><button class="btn-sm" id="sip-reset">Use the SIP needed</button></div>
         <input type="range" id="sip" min="0" max="300000" step="1000">
@@ -935,7 +935,7 @@ function renderMonthly(){
 }
 
 // ---- FIRE plan maths ----
-var MS_PER_YEAR=365.25*864e5,SIP_CAGR=0.12;
+var MS_PER_YEAR=365.25*864e5,EXPECTED_CAGR=0.10;
 function fireGoal(){return G.plan[G.plan.length-1];}
 function currentPlanIndex(){
   var now=new Date(),idx=0;
@@ -948,7 +948,7 @@ function sipFactor(rate,years){return(Math.pow(1+rate,years)-1)/(Math.pow(1+rate
 function neededSip(){
   var goal=fireGoal(),years=yearsUntil(goal.date);
   if(!years)return 0;
-  return Math.max(0,(goal.need*100000-G.tC*Math.pow(1+SIP_CAGR,years))/sipFactor(SIP_CAGR,years));
+  return Math.max(0,(goal.need*100000-G.tC*Math.pow(1+EXPECTED_CAGR,years))/sipFactor(EXPECTED_CAGR,years));
 }
 function project(rate,sip,date){var y=yearsUntil(date);return G.tC*Math.pow(1+rate,y)+sip*sipFactor(rate,y);}
 
@@ -1040,7 +1040,7 @@ var CALC_AMOUNTS=["expense","corpus"];
 var calcEdits={}; // what the user typed; every other field follows the sheet
 function calcInputs(){
   var goal=fireGoal(),age=G.plan[currentPlanIndex()].age;
-  return Object.assign({expense:G.monthlyExpense,corpus:Math.round(G.tC),age:age,retireAge:goal.age,cagr:SIP_CAGR*100,inflation:5,withdrawal:4},calcEdits);
+  return Object.assign({expense:G.monthlyExpense,corpus:Math.round(G.tC),age:age,retireAge:goal.age,cagr:EXPECTED_CAGR*100,inflation:6,withdrawal:4},calcEdits);
 }
 function calcProblem(c){
   if(!(c.expense>0))return"Enter your present monthly expenses.";
