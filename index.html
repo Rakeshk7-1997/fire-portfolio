@@ -710,7 +710,7 @@ Chart.defaults.color="#b4b2c3";
 Chart.defaults.font.size=11;
 Chart.defaults.animation.duration=matchMedia("(prefers-reduced-motion:reduce)").matches?0:350;
 Object.assign(Chart.defaults.plugins.tooltip,{backgroundColor:"#2a2a38",borderColor:"#45455a",borderWidth:1,padding:10,titleColor:"#b4b2c3",bodyColor:"#efedf6",bodyFont:{size:13,weight:"600"},boxHeight:2,boxWidth:12,boxPadding:4});
-var CROSSHAIR={id:"crosshair",afterDraw:function(chart){
+var CROSSHAIR={id:"crosshair",afterDatasetsDraw:function(chart){
   var active=chart.tooltip&&chart.tooltip.getActiveElements();
   if(!active||!active.length)return;
   var x=active[0].element.x,a=chart.chartArea,ctx=chart.ctx;
@@ -1090,16 +1090,17 @@ function todayProblem(c){
   if(c.cagr<0||c.cagr>50||c.inflation<0||c.inflation>50)return"Growth and inflation rates must be between 0 and 50%.";
   return"";
 }
+function pricesAfter(c,years){return Math.pow(1+c.inflation/100,years);}
 // Spends at the start of each month, raises spending once a year, and stops at LAST_AGE. yearly holds balances in today's rupees.
 function drawdown(c,firstYearSpend,growth){
   var balance=c.corpus,monthlyGrowth=Math.pow(1+growth/100,1/12),total=Math.ceil((LAST_AGE-c.age)*12),yearly=[];
   for(var m=0;m<total;m++){
-    var prices=Math.pow(1+c.inflation/100,Math.floor(m/12)),spend=firstYearSpend/12*prices;
+    var prices=pricesAfter(c,Math.floor(m/12)),spend=firstYearSpend/12*prices;
     if(m%12===0)yearly.push(balance/prices);
     if(balance<spend)return{months:m,yearly:yearly.concat(0)};
     balance=(balance-spend)*monthlyGrowth;
   }
-  var left=balance/Math.pow(1+c.inflation/100,total/12);
+  var left=balance/pricesAfter(c,total/12);
   return{months:null,yearly:yearly.concat(left),left:left};
 }
 function lastsText(d){
@@ -1131,10 +1132,15 @@ function renderRetireToday(){
   function cell(spend,growth){var d=drawdown(c,spend,growth);return"<td style='color:"+lastsColor(d)+"'>"+lastsText(d)+(d.months===null?"":" (age "+Math.floor(c.age+d.months/12)+")")+"</td>";}
   g("tb-today").innerHTML=GROWTH_CASES.map(function(r){return"<tr><td style='color:#efedf6;font-weight:500'>"+r+"%</td>"+cell(byRate,r)+(hasExpense?cell(byExpense,r):"<td>\u2014</td>")+"</tr>";}).join("");
 
-  var sets=[{label:c.withdrawal+"% withdrawal",data:rateRun.yearly,borderColor:"#9085e9"}];
-  if(hasExpense)sets.push({label:"My present expenses",data:expenseRun.yearly,borderColor:"#c98500"});
+  var sets=[{label:c.withdrawal+"% withdrawal",data:rateRun.yearly,monthlySpend:byRate/12,borderColor:"#9085e9"}];
+  if(hasExpense)sets.push({label:"My present expenses",data:expenseRun.yearly,monthlySpend:c.expense,borderColor:"#c98500"});
   var ages=[];for(var a=c.age;a<LAST_AGE;a++)ages.push(a);ages.push(LAST_AGE);
-  kc("cToday");G.charts.today=new Chart(g("cToday"),lineChart(ages,sets,{legend:true,animation:false,value:f,tick:function(v){return fL(v);},x:{title:{display:true,text:"Age"}},callbacks:{title:function(t){return"Age "+t[0].label;}}}));
+  // The line is in today's rupees, but the spend is what you would actually pay that year.
+  function hoverLines(point){
+    var d=point.dataset,lines=[d.label+": "+f(point.raw)+" left"],isEnd=point.raw===0||point.dataIndex===ages.length-1;
+    return isEnd?lines:lines.concat("Monthly expense that year: "+f(d.monthlySpend*pricesAfter(c,point.dataIndex)));
+  }
+  kc("cToday");G.charts.today=new Chart(g("cToday"),lineChart(ages,sets,{legend:true,animation:false,value:f,tick:function(v){return fL(v);},x:{title:{display:true,text:"Age"}},callbacks:{title:function(t){return"Age "+t[0].label;},label:hoverLines}}));
 }
 
 var CALC_SLIDERS={age:[18,70,1],retireAge:[30,75,1],cagr:[0,20,.5],inflation:[0,12,.5],withdrawal:[1,12,.25]};
