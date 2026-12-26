@@ -64,6 +64,7 @@ tr:hover td{background:#1e1e28}
 .err{background:#2e1010;border:1px solid #a32d2d;border-radius:6px;padding:10px;font-size:12px;color:#f09595;margin-top:8px;display:none}
 .step{display:flex;gap:8px;margin-bottom:6px;font-size:12px;color:#9b99aa}
 .sn{background:#534ab7;color:#fff;border-radius:50%;width:18px;height:18px;min-width:18px;display:flex;align-items:center;justify-content:center;font-size:10px}
+.calc-in{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px}
 .tg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 </style>
 </head>
@@ -122,6 +123,7 @@ tr:hover td{background:#1e1e28}
     <button class="nb" data-t="monthly">Monthly</button>
     <button class="nb" data-t="fire">FIRE Plan</button>
     <button class="nb" data-t="rebalance">Rebalance</button>
+    <button class="nb" data-t="calculator">FIRE Calculator</button>
   </div>
   <div class="ct">
     <div id="tab-dashboard">
@@ -200,6 +202,23 @@ tr:hover td{background:#1e1e28}
       <div class="card"><div style="font-weight:600;font-size:13px;margin-bottom:12px">Rebalancing signals</div><div id="reb-list"></div></div>
       <div class="card"><div style="font-weight:600;font-size:13px;margin-bottom:10px">Allocation vs target</div><div class="cw" style="height:190px"><canvas id="cReb"></canvas></div></div>
     </div>
+
+    <div id="tab-calculator" style="display:none">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><span style="font-weight:600;font-size:13px">FIRE calculator</span><button class="btn-sm" id="calc-reset">Reset to my sheet</button></div>
+        <div class="calc-in">
+          <div><label class="lbl" for="calc-expense">Present monthly expenses (₹)</label><input class="inp" id="calc-expense" inputmode="decimal"></div>
+          <div><label class="lbl" for="calc-corpus">Present corpus (₹)</label><input class="inp" id="calc-corpus" inputmode="decimal"></div>
+          <div><label class="lbl" for="calc-age">Current age</label><input class="inp" id="calc-age" inputmode="decimal"></div>
+          <div><label class="lbl" for="calc-retireAge">Expected retirement age</label><input class="inp" id="calc-retireAge" inputmode="decimal"></div>
+          <div><label class="lbl" for="calc-cagr">Expected growth rate (CAGR %)</label><input class="inp" id="calc-cagr" inputmode="decimal"></div>
+          <div><label class="lbl" for="calc-inflation">Inflation rate (%)</label><input class="inp" id="calc-inflation" inputmode="decimal"></div>
+        </div>
+        <div class="err" id="calc-err" role="alert"></div>
+      </div>
+      <div class="mcs" id="calc-out" aria-live="polite"></div>
+      <div class="ms">Corpus = 25× annual expenses at retirement (a 4% withdrawal rate). Savings assume monthly investing and compounding. An estimate, not advice. Method follows <a href="https://www.finlive.in/page/fire-calculator" target="_blank" rel="noopener noreferrer" style="color:#7f77dd">FinLive's FIRE calculator</a>.</div>
+    </div>
   </div>
 </div>
 <div id="toast"></div>
@@ -259,7 +278,7 @@ function demoData(){
   function buy(fund,date,units,amt,cur){return{fund:fund,date:date,units:units,type:"BUY",amt:amt,cur:cur,usd:0};}
   return{
     master:master,cash:cash,classes:[],plan:DEMO_PLAN,netGain:null,
-    tI:cash.cur+sum(master,"inv"),tC:total,inv:30000,liquid:250000,
+    tI:cash.cur+sum(master,"inv"),tC:total,inv:30000,liquid:250000,monthlyExpense:40000,
     mon:[["Jun-2026",1700000,1600000,0],["Jul-2026",1820000,1700000,100000],["Aug-2026",1990000,1850000,150000],
       ["Sep-2026",2080000,1950000,100000],["Oct-2026",2150000,2080000,130000],["Nov-2026",2430000,2230000,150000]]
       .map(function(r){return{m:r[0],cur:r[1],inv:r[2],add:r[3],note:""};}),
@@ -274,7 +293,7 @@ function demoData(){
 }
 
 var FY_LABELS=["2024\u201325","2025\u201326","2026\u201327"];
-var G={token:null,client:null,sid:"",tabs:{},isDemo:false,master:[],cash:{cur:0},classes:[],plan:DEMO_PLAN,mon:[],fy:[],tI:0,tC:0,netGain:null,inv:0,liquid:0,curTxn:FY_LABELS.length-1,charts:{}};
+var G={token:null,client:null,sid:"",tabs:{},isDemo:false,master:[],cash:{cur:0},classes:[],plan:DEMO_PLAN,mon:[],fy:[],tI:0,tC:0,netGain:null,inv:0,liquid:0,monthlyExpense:0,curTxn:FY_LABELS.length-1,charts:{}};
 
 function f(v){if(v===null||v===undefined)return"—";if(G_HIDDEN)return"₹***";var n=v<0;v=Math.abs(v);var s=v>=10000000?(v/10000000).toFixed(2)+" Cr":v>=100000?(v/100000).toFixed(2)+" L":Math.round(v).toLocaleString("en-IN");return(n?"– ":"")+"\u20b9"+s;}
 function fL(v){if(G_HIDDEN)return"₹***";return v>=10000000?"₹"+(v/10000000).toFixed(1)+"Cr":v>=100000?"₹"+(v/100000).toFixed(1)+"L":"₹"+Math.round(v/1000)+"k";}
@@ -360,7 +379,7 @@ function closePwdModal(){
 function doSignOut(){
   closePwdModal();
   if(G.token&&window.google)try{google.accounts.oauth2.revoke(G.token,function(){});}catch(e){}
-  G.token=null;G.isDemo=false;G.master=[];G.plan=DEMO_PLAN;G_HIDDEN=false;
+  G.token=null;G.isDemo=false;G.master=[];G.plan=DEMO_PLAN;calcEdits={};G_HIDDEN=false;
   updateHideBtn();
   g("auth").style.display="flex";g("app").style.display="none";
   Object.keys(G.charts).forEach(function(k){try{G.charts[k].destroy();}catch(e){}});G.charts={};
@@ -415,7 +434,7 @@ document.querySelectorAll(".nb").forEach(function(btn){
   btn.addEventListener("click",function(){
     document.querySelectorAll(".nb").forEach(function(b){b.classList.remove("on");});
     btn.classList.add("on");
-    var tabs=["dashboard","holdings","transactions","monthly","fire","rebalance"];
+    var tabs=["dashboard","holdings","transactions","monthly","fire","rebalance","calculator"];
     tabs.forEach(function(t){var el=g("tab-"+t);if(el)el.style.display=t===btn.dataset.t?"":"none";});
     if(btn.dataset.t==="transactions")renderTxn();
   });
@@ -491,7 +510,7 @@ function parseMaster(rows){
   out.classes=firstClass>=0&&cashAt>=firstClass?below.slice(firstClass,cashAt+1):[];
   out.cash=labelled("cash");
   out.tI=total.inv;out.tC=total.cur;out.netGain=total.gain;
-  out.inv=labelled("investable amount").cur;out.liquid=labelled("liquid fund").cur;
+  out.inv=labelled("investable amount").cur;out.liquid=labelled("liquid fund").cur;out.monthlyExpense=labelled("monthly expense").cur;
   return out;
 }
 
@@ -551,7 +570,7 @@ function parseSheet(v){
   return out;
 }
 
-function renderAll(){renderDash();renderHoldings();renderTxn();renderMonthly();renderFIRE();renderRebalance();patchStaticAmounts();}
+function renderAll(){renderDash();renderHoldings();renderTxn();renderMonthly();renderFIRE();renderRebalance();renderCalculator();patchStaticAmounts();}
 
 function gainPct(h){return h.inv>0?(h.cur-h.inv)/h.inv*100:0;}
 function signColor(v){return v>0?"#1d9e75":v<0?"#e24b4a":"#9b99aa";}
@@ -752,6 +771,56 @@ function renderRebalance(){
   }).join("");
   kc("cReb");G.charts.reb=new Chart(g("cReb"),{type:"bar",data:{labels:m.map(function(h){return shortName(h.fund);}),datasets:[{label:"Current %",data:m.map(function(h){return h.alloc;}),backgroundColor:"rgba(127,119,221,.7)",borderRadius:3},{label:"Target %",data:m.map(function(h){return h.target;}),backgroundColor:"rgba(29,158,117,.5)",borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:"#9b99aa",font:{size:11}}}},scales:{x:{ticks:{color:"#6b6979",font:{size:9},maxRotation:30},grid:{display:false}},y:{ticks:{color:"#6b6979",font:{size:10},callback:function(v){return v+"%";}},grid:{color:"rgba(255,255,255,.04)"}}}}});
 }
+
+// ---- FIRE calculator ----
+var CALC_AMOUNTS=["expense","corpus"];
+var calcEdits={}; // what the user typed; every other field follows the sheet
+function calcInputs(){
+  var goal=fireGoal(),age=G.plan[currentPlanIndex()].age;
+  return Object.assign({expense:G.monthlyExpense,corpus:Math.round(G.tC),age:age,retireAge:goal.age,cagr:SIP_CAGR*100,inflation:5},calcEdits);
+}
+function calcProblem(c){
+  if(!(c.expense>0))return"Enter your present monthly expenses.";
+  if(!(c.age>0)||c.retireAge<=c.age||c.retireAge>100)return"Retirement age must be above your current age, and at most 100.";
+  if(c.corpus<0)return"Present corpus cannot be negative.";
+  if(c.cagr<0||c.cagr>50||c.inflation<0||c.inflation>50)return"Growth and inflation rates must be between 0 and 50%.";
+  return"";
+}
+function calcFire(c){
+  var years=c.retireAge-c.age,months=years*12,monthlyRate=c.cagr/1200;
+  var monthlyExpense=c.expense*Math.pow(1+c.inflation/100,years);
+  var needed=monthlyExpense*12*25,grown=c.corpus*Math.pow(1+c.cagr/100,years),gap=Math.max(0,needed-grown);
+  var factor=monthlyRate?(Math.pow(1+monthlyRate,months)-1)/monthlyRate:months;
+  return{years:years,monthlyExpense:monthlyExpense,needed:needed,grown:grown,gap:gap,saving:gap/factor};
+}
+function renderCalculator(){
+  var c=calcInputs();
+  Object.keys(c).forEach(function(k){
+    var el=g("calc-"+k),masked=G_HIDDEN&&CALC_AMOUNTS.indexOf(k)>=0;
+    el.value=masked?"\u20b9***":c[k].toLocaleString("en-IN");
+    el.readOnly=masked;
+  });
+  renderCalcResult();
+}
+function renderCalcResult(){
+  var c=calcInputs(),problem=calcProblem(c),err=g("calc-err");
+  err.textContent=problem;err.style.display=problem?"block":"none";
+  if(problem){g("calc-out").innerHTML="";return;}
+  var r=calcFire(c);
+  g("calc-out").innerHTML=[
+    ["Required corpus",f(r.needed),"FIRE number at age "+c.retireAge,"#7f77dd"],
+    ["Monthly savings required",f(r.saving),r.gap?"for "+r.years+" years":"Your corpus already covers it","#ef9f27"],
+    ["Future value of corpus",f(r.grown),"at "+c.cagr+"% CAGR","#1d9e75"],
+    ["Shortfall to build",f(r.gap),"Required \u2212 future value","#e8e6f0"],
+    ["Future monthly expenses",f(r.monthlyExpense),"at "+c.inflation+"% inflation","#e8e6f0"],
+    ["Future annual expenses",f(r.monthlyExpense*12),"in "+r.years+" years","#e8e6f0"]
+  ].map(function(x){return'<div class="mc"><div class="ml">'+x[0]+'</div><div class="mv" style="color:'+x[3]+'">'+x[1]+'</div><div class="ms">'+x[2]+"</div></div>";}).join("");
+}
+Object.keys(calcInputs()).forEach(function(k){
+  g("calc-"+k).addEventListener("input",function(e){if(e.target.readOnly)return;calcEdits[k]=nv(e.target.value);renderCalcResult();});
+  g("calc-"+k).addEventListener("change",renderCalculator);
+});
+g("calc-reset").addEventListener("click",function(){calcEdits={};renderCalculator();});
 </script>
 </body>
 </html>
