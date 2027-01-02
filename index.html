@@ -106,6 +106,41 @@ details{margin:14px 0}summary{cursor:pointer;color:var(--soft);font-size:13px;ma
 .sn{color:var(--accent);font-weight:700;min-width:14px}
 .err{background:#2e1414;border:1px solid #8f3a3a;border-radius:8px;padding:10px;font-size:13px;color:#f3a9a9;margin-top:8px;display:none}
 .empty{padding:26px;text-align:center;color:var(--muted)}
+.ret{display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px;align-items:start}
+.ret-in{position:sticky;top:112px;max-height:calc(100vh - 128px);overflow-y:auto;margin:0;padding:14px 16px}
+.ret-in>summary{color:var(--text);font-weight:600;font-size:15px}
+.ret-in details{margin:0;border-top:1px solid var(--line);padding-top:10px}
+.ret-in details summary{color:var(--text);font-weight:600}
+.rf{margin-bottom:12px}
+.rf-h{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--soft)}
+.rf-h .inp{width:112px;margin:0;padding:5px 8px;text-align:right;font-size:13px;flex:none}
+.rf-s{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted)}
+.rf-n{display:none;font-size:12px;color:var(--soft);margin-top:2px}
+.show-notes .rf-n{display:block}
+.rf.changed label{color:var(--text);font-weight:600}
+.undo{background:none;border:none;color:var(--accent);cursor:pointer;font-size:12px;padding:3px 0;min-height:24px}
+.undo:hover{text-decoration:underline}
+#ret-views{margin-bottom:16px}
+#ret-mini{display:none}
+.scen{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.scen .mc[aria-pressed=true]{border-color:var(--accent);background:var(--raised);box-shadow:inset 0 0 0 1px var(--accent)}
+.bks{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.bk{background:var(--raised);border-radius:10px;padding:14px;border-top:3px solid var(--c)}
+.bk .bar-m{margin-bottom:3px}
+.bk .bar-m:last-child{border-top:1px solid var(--line-strong);padding-top:6px;margin:6px 0 0;color:var(--text);font-weight:600}
+.split{display:flex;gap:2px;height:34px;margin:4px 0 14px}
+.split i{min-width:3px;border-radius:4px;background:var(--c)}
+.cell{width:100%;border:1px solid transparent;border-radius:6px;background:var(--raised);padding:7px;cursor:pointer;font-weight:600}
+.cell:hover,.cell[aria-pressed=true]{border-color:var(--text)}
+#tb-ret-proj .x,#th-ret-proj .x{display:none}
+.full #tb-ret-proj .x,.full #th-ret-proj .x{display:table-cell}
+.rule{display:grid;grid-template-columns:150px 1fr;gap:6px 16px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--soft)}
+.rule:last-child{border-bottom:none}.rule strong{color:var(--text)}
+@media(max-width:960px){
+.ret{grid-template-columns:minmax(0,1fr)}.ret-in{position:static;max-height:none}
+#ret-mini{display:block;position:sticky;top:104px;z-index:50;background:var(--raised);border:1px solid var(--line-strong);border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:13px;font-weight:600}
+.rule{grid-template-columns:1fr}
+}
 #toast{position:fixed;bottom:20px;right:20px;background:var(--raised);border:1px solid var(--line-strong);border-radius:8px;padding:10px 14px;font-size:13px;z-index:9999;opacity:0;transition:opacity .3s;pointer-events:none;max-width:calc(100vw - 40px)}
 #toast.show{opacity:1}
 #pwd-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:10000;align-items:center;justify-content:center}
@@ -186,6 +221,7 @@ details{margin:14px 0}summary{cursor:pointer;color:var(--soft);font-size:13px;ma
     <button class="nb" data-t="fire">FIRE Plan</button>
     <button class="nb" data-t="rebalance">Rebalance</button>
     <button class="nb" data-t="calculator">FIRE Calculator</button>
+    <button class="nb" data-t="retirement">Retirement</button>
   </nav>
   <div class="ct">
     <div id="tab-dashboard">
@@ -313,6 +349,65 @@ details{margin:14px 0}summary{cursor:pointer;color:var(--soft);font-size:13px;ma
         <div class="ms">Assumes the same growth every year. Taxes are not included, and a market fall in the first few years would shorten these figures. An estimate, not advice.</div>
       </div>
     </div>
+    <div id="tab-retirement" style="display:none">
+      <div class="err" id="ret-msg" role="alert" style="margin:0 0 16px"></div>
+      <div id="ret-body">
+        <div class="card hero">
+          <div><div class="ml" id="ret-scen-name"></div><div class="hero-v" id="ret-verdict" style="font-size:30px"></div><div class="ms" id="ret-verdict-sub"></div></div>
+          <div>
+            <div class="hr" style="margin-bottom:8px"><span><strong id="ret-rate"></strong> <span class="ms">of the corpus spent in year one</span></span><span class="ms" id="ret-cautious"></span></div>
+            <div class="track"><i id="ret-rate-bar"></i><u id="ret-rate-mark" style="position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--text)"></u></div>
+            <div class="ms" style="margin-top:8px" id="ret-rate-sub"></div>
+          </div>
+        </div>
+        <div id="ret-mini"></div>
+        <div class="scen" id="ret-scen" role="group" aria-label="Scenario"></div>
+        <div class="ret">
+          <details class="card ret-in" id="ret-in"><summary>Your inputs</summary>
+            <div class="ms" style="margin-bottom:10px">Starts from column B of your Inputs sheet. Changes here are for trying things out. To keep one, change it in the sheet and press Sync.</div>
+            <div class="lbl" style="margin-top:0">Retire in (uses Plan K's corpus and mix for that year)</div>
+            <div class="seg" id="ret-years" style="margin-bottom:14px"></div>
+            <div id="ret-fields"></div>
+            <button class="btn-sm" id="ret-notes" aria-pressed="false">Show where each number comes from</button>
+          </details>
+          <div>
+            <div class="seg" data-seg="retView" id="ret-views"><button data-v="overview">Overview</button><button data-v="buckets">Buckets</button><button data-v="projection">Projection</button><button data-v="scenarios">Scenarios</button><button data-v="glide">Glide path</button><button data-v="rules">Rules</button></div>
+            <div class="err" id="ret-err" role="alert" style="margin:0 0 16px"></div>
+            <div id="ret-out">
+              <div data-view="overview">
+                <div class="mcs" id="ret-cards"></div>
+                <div class="card"><div class="hr"><div class="h">Your three buckets over time</div><div class="seg" data-seg="retMoney"><button data-v="today">Today's rupees</button><button data-v="future">Future rupees</button></div></div>
+                  <div class="cw" style="height:300px"><canvas id="cRet"></canvas></div><div class="ms" style="margin-top:8px">Balance on each birthday. Select a point to see that year below.</div></div>
+                <div class="card"><div class="hr"><label class="h" for="ret-year">Walk through a year: <span id="ret-year-val" style="color:var(--accent)"></span></label></div>
+                  <input type="range" id="ret-year" min="0" step="1"><div id="ret-walk" style="margin:8px 0 14px" aria-live="polite"></div><div class="bks" id="ret-flow"></div>
+                  <div class="ms" style="margin-top:10px">Amounts in this box are the actual rupees of that year.</div></div>
+              </div>
+              <div data-view="buckets">
+                <div class="card"><div class="h">On retirement day</div><div id="ret-split"></div><div class="bks" id="ret-buckets"></div></div>
+                <div class="card"><div class="h">Does Plan K hold enough debt?</div><div id="ret-debt"></div></div>
+                <div class="card"><div class="h">Starting withdrawal rate for other amounts</div><div class="ms" style="margin-bottom:10px">Monthly spending today down, corpus at retirement across. Select a cell to try it.</div><div class="tw"><table class="nt" id="ret-grid"></table></div><div class="ms" id="ret-grid-key" style="margin-top:10px"></div></div>
+              </div>
+              <div data-view="projection">
+                <div class="card" id="ret-proj"><div class="hr"><div class="h">Year by year</div><button class="btn-sm" id="ret-cols" aria-pressed="false">Show every column</button></div><div class="ms" style="margin-bottom:8px">Spending is taken at the start of each year; returns and refills happen at the end. Select an age to walk through that year.</div>
+                  <div class="tw" style="max-height:70vh"><table class="nt"><thead id="th-ret-proj"></thead><tbody id="tb-ret-proj"></tbody></table></div></div>
+              </div>
+              <div data-view="scenarios">
+                <div class="card"><div class="h">Total corpus in today's rupees</div><div class="cw" style="height:300px"><canvas id="cRetScen"></canvas></div></div>
+                <div class="card"><div class="h">Side by side</div><div class="tw"><table class="nt" id="ret-compare"></table></div><div id="ret-scen-notes" class="ms" style="margin-top:12px"></div></div>
+              </div>
+              <div data-view="glide">
+                <div class="card"><div class="h">Years of spending held in debt</div><div class="cw"><canvas id="cRetDebt"></canvas></div></div>
+                <div class="card"><div class="hr"><div class="h">Plan K mix</div><div class="seg" id="ret-glide-years"></div></div><div id="ret-mix"></div></div>
+                <div class="card"><div class="h">Build-up to retirement</div><div class="tw"><table class="nt" id="ret-glide"></table></div></div>
+                <div class="card"><div class="h">US-listed holdings (estate tax)</div><div class="tw"><table class="nt" id="ret-us"></table></div><div class="ms" id="ret-us-note" style="margin-top:10px"></div></div>
+              </div>
+              <div data-view="rules"><div class="card"><div class="h">Guardrails in this projection</div><div id="ret-guard"></div></div><div id="ret-rules"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="ms">Returns are fixed each year apart from the stress scenarios, and real markets are bumpier. An estimate, not advice.</div>
+      </div>
+    </div>
   </div>
 </div>
 <dialog id="fund" aria-label="Fund details"><div id="fund-body"></div></dialog>
@@ -387,7 +482,7 @@ function demoData(){
 }
 
 var FY_LABELS=["2024\u201325","2025\u201326","2026\u201327"];
-var G={token:null,client:null,sid:"",tabs:{},isDemo:false,master:[],cash:{cur:0},classes:[],plan:DEMO_PLAN,mon:[],fy:[],tI:0,tC:0,netGain:null,inv:0,liquid:0,monthlyExpense:0,charts:{}};
+var G={token:null,client:null,sid:"",tabs:{},isDemo:false,master:[],cash:{cur:0},classes:[],plan:DEMO_PLAN,mon:[],fy:[],tI:0,tC:0,netGain:null,inv:0,liquid:0,monthlyExpense:0,ret:null,retErr:"",charts:{}};
 
 function f(v){if(v===null||v===undefined)return"—";if(G_HIDDEN)return"₹***";var n=v<0;v=Math.abs(v);var s=v>=10000000?(v/10000000).toFixed(2)+" Cr":v>=100000?(v/100000).toFixed(2)+" L":Math.round(v).toLocaleString("en-IN");return(n?"– ":"")+"\u20b9"+s;}
 function fL(v){if(G_HIDDEN)return"₹***";return v>=10000000?"₹"+(v/10000000).toFixed(1)+"Cr":v>=100000?"₹"+(v/100000).toFixed(1)+"L":"₹"+Math.round(v/1000)+"k";}
@@ -432,7 +527,7 @@ function doToken(cid){
 function showErr(msg){var e=g("err");e.textContent=msg;e.style.display="block";}
 
 g("b-demo").addEventListener("click",function(){
-  G.isDemo=true;Object.assign(G,demoData());
+  G.isDemo=true;Object.assign(G,demoData(),{ret:demoRetirement(),retErr:""});
   bootApp(true);renderAll();
 });
 
@@ -474,7 +569,7 @@ function closePwdModal(){
 function doSignOut(){
   closePwdModal();
   if(G.token&&window.google)try{google.accounts.oauth2.revoke(G.token,function(){});}catch(e){}
-  G.token=null;G.isDemo=false;G.master=[];G.plan=DEMO_PLAN;calcEdits={};UI.sip=null;UI.fund="";if(g("fund").open)g("fund").close();G_HIDDEN=false;
+  G.token=null;G.isDemo=false;G.master=[];G.plan=DEMO_PLAN;calcEdits={};retEdits={};G.ret=null;G.retErr="";UI.sip=null;UI.fund="";if(g("fund").open)g("fund").close();G_HIDDEN=false;
   updateHideBtn();
   g("auth").style.display="flex";g("app").style.display="none";
   Object.keys(G.charts).forEach(function(k){try{G.charts[k].destroy();}catch(e){}});G.charts={};
@@ -542,18 +637,32 @@ g("fy-btns").innerHTML=FY_LABELS.map(function(label,i){return"<button data-v='"+
 
 // SYNC
 function a1(tab,range){return"'"+tab.replace(/'/g,"''")+"'!"+range;}
+function fetchRanges(ranges,options){
+  var q=ranges.map(function(r){return"ranges="+encodeURIComponent(r);}).join("&")+(options||"");
+  return fetch("https://sheets.googleapis.com/v4/spreadsheets/"+G.sid+"/values:batchGet?"+q,{headers:{Authorization:"Bearer "+G.token}});
+}
+async function readValues(res){
+  var json=await res.json();
+  if(!res.ok)throw new Error(json.error&&json.error.message||"HTTP "+res.status);
+  return(json.valueRanges||[]).map(function(v){return v.values||[];});
+}
+// Read apart from the other tabs, so a missing retirement tab does not stop the rest. Unformatted, because 6.25% would arrive rounded to 6.3%.
+async function syncRetirement(){
+  try{
+    G.ret=parseRetirement(await readValues(await fetchRanges(RET_TABS.map(function(t){return a1(t[0],t[1]);}),"&valueRenderOption=UNFORMATTED_VALUE")));
+    G.retErr="";
+  }catch(e){G.retErr="Could not read the retirement tabs (Inputs, Glide path, Buckets, Scenarios, Rules). "+e.message;}
+}
 async function syncAll(){
   if(G.isDemo){renderAll();return;}
   if(!G.token){toast("Not signed in");return;}
   g("b-sync").textContent="Syncing...";
   try{
     var ranges=[a1(G.tabs.master,"A1:AH80"),a1(G.tabs.mon,"A1:H200"),a1(G.tabs.plan,"A1:Q300")].concat(G.tabs.fy.map(function(t){return a1(t,"A1:AB1000");}));
-    var q=ranges.map(function(r){return"ranges="+encodeURIComponent(r);}).join("&");
-    var res=await fetch("https://sheets.googleapis.com/v4/spreadsheets/"+G.sid+"/values:batchGet?"+q,{headers:{Authorization:"Bearer "+G.token}});
+    var res=await fetchRanges(ranges);
     if(res.status===401){G.client.requestAccessToken({prompt:""});toast("Token expired, refreshing...");g("b-sync").textContent="\u27f3 Sync";return;}
-    var json=await res.json();
-    if(!res.ok)throw new Error(json.error&&json.error.message||"HTTP "+res.status);
-    Object.assign(G,parseSheet((json.valueRanges||[]).map(function(v){return v.values||[];})));
+    Object.assign(G,parseSheet(await readValues(res)));
+    await syncRetirement();
     g("lsync").textContent="Last synced: "+new Date().toLocaleTimeString();
     renderAll();toast("Synced \u2713 \u2014 "+G.master.length+" funds");
   }catch(e){toast("Sync failed: "+e.message);}
@@ -656,6 +765,90 @@ function readTxn(fund,cells,usdRate){
   return{fund:fund,date:norm(cells[0]),units:Math.abs(units),type:isSell?"SELL":"BUY",amt:amt*rate,cur:isSell?0:cur*rate,usd:inUsd?amt:0};
 }
 
+// ---- RETIREMENT SHEETS ----
+var RET_TABS=[["Inputs","A1:D80"],["Glide path","A1:Q60"],["Buckets","A1:G40"],["Scenarios","A1:F80"],["Rules","A1:B60"]];
+// row: how the label in column A starts. type: year and num are plain, pct is a fraction in the sheet, amt is rupees.
+var RET_FIELDS=[
+  {k:"year",row:"retirement year",label:"Retirement year",type:"year",range:[2028,2060,1],group:"Retirement and spending"},
+  {k:"age",row:"age at retirement",label:"Age at retirement",type:"num",range:[30,70,1]},
+  {k:"planAge",row:"plan until age",label:"Plan until age",type:"num",range:[60,100,1]},
+  {k:"corpus",row:"corpus at retirement",label:"Corpus at retirement (\u20b9)",type:"amt",range:[10000000,200000000,1000000]},
+  {k:"spend",row:"monthly spending today",label:"Monthly spending today (\u20b9)",type:"amt",range:[10000,300000,1000]},
+  {k:"spendYear",row:"year of that spending",label:"Year of that spending",type:"year",range:[2025,2040,1]},
+  {k:"inflation",row:"inflation a year",label:"Inflation a year (%)",type:"pct",range:[0,12,.25]},
+  {k:"tax",row:"tax and costs",label:"Tax and costs (% of spending)",type:"pct",range:[0,30,.5]},
+  {k:"cautious",row:"cautious starting",label:"Cautious withdrawal rate (%)",type:"pct",range:[1,6,.1]},
+  {k:"b1",row:"bucket 1 (cash)",label:"Bucket 1: years of spending",type:"num",range:[0,5,.5],group:"Bucket sizes and mix"},
+  {k:"b2",row:"bucket 2 (stability)",label:"Bucket 2: years of spending",type:"num",range:[0,20,.5]},
+  {k:"goldShare",row:"gold share of bucket 3",label:"Gold share of Bucket 3 (%)",type:"pct",range:[0,60,.5]},
+  {k:"debtShare",row:"debt share",label:"Debt share in Plan K (%)",type:"pct",range:[0,60,.5]},
+  {k:"r1",row:"bucket 1 return",label:"Bucket 1 return (%)",type:"pct",range:[0,12,.25],group:"Returns a year"},
+  {k:"r2",row:"bucket 2 return",label:"Bucket 2 return (%)",type:"pct",range:[0,12,.25]},
+  {k:"equity",row:"equity return",label:"Equity return (%)",type:"pct",range:[0,18,.25]},
+  {k:"gold",row:"gold return",label:"Gold return (%)",type:"pct",range:[0,15,.25]},
+  {k:"refillMin",row:"refill bucket 2 only",label:"Refill only if growth returned at least (%)",type:"pct",range:[-20,15,.5],group:"Refill rules"},
+  {k:"floor",row:"safety floor",label:"Safety floor: years in Buckets 1 + 2",type:"num",range:[0,10,.5]},
+  {k:"scenario",row:"scenario (1",label:"Scenario",type:"num"}
+];
+function num0(v){return typeof v==="number"?v:0;}
+function rowStarting(rows,text,tab){
+  var i=rows.findIndex(function(r){return norm(r[0]).toLowerCase().indexOf(text)===0;});
+  if(i<0)throw new Error(tab+' tab: row "'+text+'" not found');
+  return i;
+}
+function parseRetInputs(rows){
+  var out={sheet:{},cells:{}};
+  RET_FIELDS.forEach(function(d){
+    var i=rowStarting(rows,d.row,"Inputs"),v=rows[i][1];
+    if(typeof v!=="number")throw new Error("Inputs tab: B"+(i+1)+" ("+norm(rows[i][0])+") is not a number");
+    out.sheet[d.k]=v;out.cells[d.k]={ref:"B"+(i+1),note:norm(rows[i][3])};
+  });
+  return out;
+}
+function parseGlide(rows){
+  var start=rowStarting(rows,"year","Glide path"),head=rows[start].map(norm),at=columnFinder(rows[start],"Glide path");
+  var debt=at("debt"),corpus=at("expected corpus (\u20b9)"),prof=at("risk profile"),gold=at("gold"),out=[];
+  for(var i=start+1;i<rows.length&&typeof rows[i][0]==="number";i++){
+    var r=rows[i];
+    out.push({year:r[0],age:num0(r[1]),corpus:num0(r[corpus]),debt:num0(r[debt]),gold:num0(r[gold]),prof:norm(r[prof]).replace("Untitled-spreadsheet.xlsx",""),
+      mix:head.slice(2,debt+1).map(function(name,j){return{name:name,share:num0(r[j+2])};})});
+  }
+  return out;
+}
+function parseRetirement(v){
+  var out=parseRetInputs(v[0]),glide=v[1],buckets=v[2],scen=v[3],rules=v[4];
+  out.glide=parseGlide(glide);
+  function beside(label){var r=glide.filter(function(r){return norm(r[6]).toLowerCase()===label;})[0];return r?num0(r[7]):0;}
+  out.usd={rate:beside("usd to inr today"),weaken:beside("rupee weakening a year"),note:norm((glide.filter(function(r){return /^keep each spouse/i.test(norm(r[0]));})[0]||[])[0])};
+  out.buckets=["1.","2.","3."].map(function(n){var r=buckets[rowStarting(buckets,n,"Buckets")];return{name:norm(r[0]),job:norm(r[1]),where:norm(r[6])};});
+  var g0=rowStarting(buckets,"corpus (","Buckets");
+  out.grid={corpora:buckets[g0].slice(1).filter(num0),spends:[]};
+  for(var i=g0+1;i<buckets.length&&typeof buckets[i][0]==="number";i++)out.grid.spends.push(buckets[i][0]);
+  var s0=rowStarting(scen,"year of retirement","Scenarios"),years=scen.slice(s0+1).filter(function(r){return typeof r[0]==="number";});
+  out.scenarios=[1,2,3].map(function(c){return{name:norm(scen[s0][c]),returns:years.map(function(r){return num0(r[c]);})};});
+  out.scenNotes=years.map(function(r){return norm(r[5]);}).filter(Boolean);
+  out.rules=[];
+  rules.slice(1).forEach(function(r){
+    var a=norm(r[0]),b=norm(r[1]);
+    if(a&&!b)out.rules.push({title:a,items:[]});
+    else if(a&&out.rules.length)out.rules[out.rules.length-1].items.push([a,b]);
+  });
+  return out;
+}
+// Invented figures, like the rest of the demo.
+function demoRetirement(){
+  function repeat(first){return Array.from({length:60},function(_,i){return i<first.length?first[i]:.11;});}
+  var sheet={year:2040,age:43,planAge:90,corpus:70000000,spend:40000,spendYear:2027,inflation:.06,tax:.05,cautious:.03,b1:2,b2:8,goldShare:.25,debtShare:.2,r1:.06,r2:.07,equity:.11,gold:.08,refillMin:0,floor:3,scenario:1};
+  var cells={};RET_FIELDS.forEach(function(d){cells[d.k]={ref:"demo",note:"Demo value"};});
+  return{sheet:sheet,cells:cells,
+    glide:DEMO_PLAN.slice(-4).map(function(p,i){var debt=[.17,.18,.19,.2][i];return{year:p.year,age:p.age,corpus:p.need*100000,debt:debt,gold:.2,prof:p.prof,mix:[{name:"Equity (India)",share:.5},{name:"VXUS",share:+(.3-debt).toFixed(2)},{name:"Gold",share:.2},{name:"Debt",share:debt}]};}),
+    usd:{rate:90,weaken:.03,note:""},
+    buckets:[{name:"1. Cash",job:"Pays the bills",where:"Liquid funds"},{name:"2. Stability",job:"Refills Bucket 1 every year",where:"Debt funds"},{name:"3. Growth",job:"Beats inflation; refills Bucket 2 in good years",where:"Equity and gold funds"}],
+    grid:{corpora:[4,5,7,10],spends:[40000,60000,100000]},
+    scenarios:[{name:"Base case",returns:repeat([])},{name:"Crash at retirement",returns:repeat([-.35,-.1,.2])},{name:"Lost decade",returns:repeat(Array(10).fill(.03))}],scenNotes:[],
+    rules:[{title:"Once a year",items:[["Step 1","Move money from Bucket 2 to Bucket 1."],["Step 2","If Bucket 3 made money, use it to refill Bucket 2."]]}]};
+}
+
 function parseSheet(v){
   var out=parseMaster(v[0]);
   out.mon=parseMonthly(v[1]);
@@ -665,8 +858,8 @@ function parseSheet(v){
 }
 
 // ---- UI STATE AND SHARED CONTROLS ----
-var UI={metric:"alloc",range:"12",fy:String(FY_LABELS.length-1),type:"all",fund:"",signal:"all",mchart:"pl",allMilestones:false,sip:null,open:{}};
-var SEG_RENDER={metric:renderFundBars,range:function(){renderGrowth();renderMonthly();},fy:renderTxn,type:renderTxn,signal:renderRebalance,mchart:renderMonthly};
+var UI={metric:"alloc",range:"12",fy:String(FY_LABELS.length-1),type:"all",fund:"",signal:"all",mchart:"pl",allMilestones:false,sip:null,open:{},retView:"overview",retMoney:"today",retYear:0,retMix:null};
+var SEG_RENDER={metric:renderFundBars,range:function(){renderGrowth();renderMonthly();},fy:renderTxn,type:renderTxn,signal:renderRebalance,mchart:renderMonthly,retView:renderRetResult,retMoney:renderRetResult};
 function markSegs(){document.querySelectorAll("[data-seg] button").forEach(function(b){b.setAttribute("aria-pressed",String(UI[b.parentNode.dataset.seg]===b.dataset.v));});}
 document.addEventListener("click",function(e){
   var seg=e.target.closest("[data-seg] button"),go=e.target.closest("[data-go]"),fund=e.target.closest("[data-fund]"),exp=e.target.closest("[data-exp]"),sort=e.target.closest("[data-sort]");
@@ -754,7 +947,7 @@ function openFund(name){
 }
 g("fund").addEventListener("click",function(e){if(e.target===g("fund"))g("fund").close();});
 
-function renderAll(){renderDash();renderHoldings();renderTxn();renderMonthly();renderFIRE();renderRebalance();renderCalculator();patchStaticAmounts();}
+function renderAll(){renderDash();renderHoldings();renderTxn();renderMonthly();renderFIRE();renderRebalance();renderCalculator();renderRetirement();patchStaticAmounts();}
 
 function gainPct(h){return h.inv>0?(h.cur-h.inv)/h.inv*100:0;}
 function signColor(v){return v>0?"#199e70":v<0?"#e66767":"#b4b2c3";}
@@ -1155,6 +1348,279 @@ Object.keys(calcInputs()).forEach(function(k){
   g("calc-"+k).addEventListener("input",function(e){if(e.target.readOnly)return;calcEdits[k]=nv(e.target.value);renderCalcResult();});
   g("calc-"+k).addEventListener("change",renderCalculator);
 });
+// ---- RETIREMENT PLANNER ----
+var retEdits={}; // what the user is trying out; every other field follows the sheet
+var BUCKET_COLORS=["#199e70","#c98500","#9085e9"],SPEND_LESS_RATE=.04,SPEND_MORE_RATE=.02,US_LIMIT=50000;
+function pc(v,digits){return(v*100).toFixed(digits===undefined?1:digits)+"%";}
+function yrs(v){return v.toFixed(1)+" years";}
+// Notes written in the sheet quote amounts too, so Hide must cover them.
+function sheetText(s){return esc(G_HIDDEN?s.replace(/(\u20b9|US\$)\s?[\d,.]+/g,"\u20b9***"):s);}
+function retInputs(){return Object.assign({},G.ret.sheet,retEdits);}
+function setRet(k,v){if(Math.abs(v-G.ret.sheet[k])<1e-9)delete retEdits[k];else retEdits[k]=v;}
+
+function firstYearSpend(c){return c.spend*12*Math.pow(1+c.inflation,c.year-c.spendYear)*(1+c.tax);}
+// Scenario years that follow the base case hold the same number as the equity input, so they follow changes made here too.
+function equityReturn(c,scenario,i){
+  var v=G.ret.scenarios[scenario-1].returns[i];
+  return v===undefined||v===G.ret.sheet.equity?c.equity:v;
+}
+function startingBuckets(c){
+  var spend=firstYearSpend(c),b1=Math.min(c.corpus,c.b1*spend),b2=Math.min(c.corpus-b1,c.b2*spend);
+  return[b1,b2,c.corpus-b1-b2];
+}
+// Same steps as the Projection sheet, in rupees. Each row is one year of retirement.
+function retirementRun(c,scenario){
+  var spend=firstYearSpend(c),b=startingBuckets(c),rows=[];
+  for(var i=0;i<c.planAge-c.age;i++){
+    var growth=(1-c.goldShare)*equityReturn(c,scenario,i)+c.goldShare*c.gold,next=spend*(1+c.inflation);
+    var p1=Math.min(spend,b[0]),p2=Math.min(spend-p1,b[1]),p3=Math.min(spend-p1-p2,b[2]);
+    var a1=(b[0]-p1)*(1+c.r1),a2=(b[1]-p2)*(1+c.r2),a3=(b[2]-p3)*(1+growth);
+    var to1=Math.min(Math.max(c.b1*next-a1,0),a2),forced=a1+a2<c.floor*next,refill=growth>=c.refillMin||forced;
+    var to2=refill?Math.min(Math.max(c.b2*next-(a2-to1),0),a3):0,end=[a1+to1,a2-to1+to2,a3-to2],total=end[0]+end[1]+end[2];
+    rows.push({n:i+1,year:c.year+i,age:c.age+i,spend:spend,start:b,growth:growth,paid:[p1,p2,p3],unfunded:spend-p1-p2-p3,after:[a1,a2,a3],next:next,to1:to1,refill:refill,forced:forced&&growth<c.refillMin,to2:to2,end:end,total:total,
+      today:total/Math.pow(1+c.inflation,c.year+i+1-c.spendYear),rate:b[0]+b[1]+b[2]>0?spend/(b[0]+b[1]+b[2]):0,cover:next>0?(end[0]+end[1])/next:0});
+    b=end;spend=next;
+  }
+  return rows;
+}
+function retirementResult(c,scenario){
+  var rows=retirementRun(c,scenario),last=rows[rows.length-1],failed=rows.filter(function(r){return r.unfunded>1;})[0];
+  return{rows:rows,last:last,failAge:failed?failed.age:null,at60:rows.filter(function(r){return r.age===59;})[0]||null,
+    lowCover:Math.min.apply(null,rows.map(function(r){return r.cover;})),skipped:rows.filter(function(r){return!r.refill;}).length};
+}
+// Highest monthly spending, in today's rupees, that still lasts to the plan age.
+function highestSpend(c,scenario){
+  var lo=0,hi=c.corpus/12;
+  for(var i=0;i<40;i++){
+    var mid=(lo+hi)/2;
+    if(retirementResult(Object.assign({},c,{spend:mid}),scenario).failAge===null)lo=mid;else hi=mid;
+  }
+  return lo;
+}
+function retProblem(c){
+  if(!(c.corpus>0))return"Enter a corpus above zero.";
+  if(!(c.spend>0))return"Enter your monthly spending.";
+  if(!(c.age>0)||c.planAge<=c.age||c.planAge>110)return"Plan until age must be above your retirement age, and at most 110.";
+  if([c.age,c.planAge,c.year,c.spendYear].some(function(v){return v%1;}))return"Ages and years must be whole numbers.";
+  if(c.year<c.spendYear)return"The retirement year cannot be before the year of your spending figure.";
+  if([c.inflation,c.tax,c.r1,c.r2,c.equity,c.gold].some(function(v){return v<0||v>.5;}))return"Inflation, tax and returns must be between 0 and 50%.";
+  if(!(c.cautious>0)||c.cautious>.2)return"The cautious withdrawal rate must be above 0 and at most 20%.";
+  if(c.b1<0||c.b2<0||c.floor<0)return"Years of spending cannot be negative.";
+  if(c.goldShare<0||c.goldShare>1||c.debtShare<0||c.debtShare>1)return"Gold and debt shares must be between 0 and 100%.";
+  if(!G.ret.scenarios[c.scenario-1])return"Scenario must be 1, 2 or 3.";
+  return"";
+}
+
+// ---- Retirement: inputs panel ----
+var RET_BOXES=RET_FIELDS.filter(function(d){return d.range;});
+function showRetValue(d,v){return d.type==="pct"?String(+(v*100).toFixed(2)):d.type==="amt"?(G_HIDDEN?"\u20b9***":Math.round(v).toLocaleString("en-IN")):String(v);}
+function editRet(d,shown){
+  setRet(d.k,d.type==="pct"?shown/100:shown);
+  // Age and year describe the same day, so moving one moves the other.
+  var born=G.ret.sheet.year-G.ret.sheet.age;
+  if(d.k==="year")setRet("age",shown-born);
+  if(d.k==="age")setRet("year",shown+born);
+}
+g("ret-fields").innerHTML=RET_BOXES.map(function(d,i){
+  return(d.group?(i?"</details>":"")+"<details"+(i?"":" open")+"><summary>"+d.group+"</summary>":"")+
+    "<div class='rf' id='rf-"+d.k+"'><div class='rf-h'><label for='ri-"+d.k+"'>"+d.label+"</label><input class='inp' inputmode='decimal' id='ri-"+d.k+"'></div>"+
+    "<input type='range' id='rs-"+d.k+"' aria-label='"+d.label+"' min='"+d.range[0]+"' max='"+d.range[1]+"' step='"+d.range[2]+"'><div class='rf-s' id='rr-"+d.k+"'></div><div class='rf-n' id='rn-"+d.k+"'></div></div>";
+}).join("")+"</details>";
+RET_BOXES.forEach(function(d){
+  g("ri-"+d.k).addEventListener("input",function(e){if(e.target.readOnly)return;editRet(d,nv(e.target.value));renderRetInputs(e.target);renderRetResult();});
+  g("ri-"+d.k).addEventListener("change",function(){renderRetInputs();});
+  g("rs-"+d.k).addEventListener("input",function(e){editRet(d,+e.target.value);renderRetInputs();renderRetResult();});
+});
+// typing: the box being typed in, which must not be rewritten under the cursor.
+function renderRetInputs(typing){
+  var c=retInputs();
+  RET_BOXES.forEach(function(d){
+    var box=g("ri-"+d.k),slider=g("rs-"+d.k),changed=d.k in retEdits,cell=G.ret.cells[d.k],masked=G_HIDDEN&&d.type==="amt";
+    if(box!==typing)box.value=showRetValue(d,c[d.k]);
+    box.readOnly=masked;slider.disabled=masked;slider.value=masked?slider.min:d.type==="pct"?c[d.k]*100:c[d.k];
+    g("rf-"+d.k).classList.toggle("changed",changed);
+    g("rr-"+d.k).innerHTML="<span>Inputs "+cell.ref+"</span>"+(changed?"<button class='undo' data-undo='"+d.k+"'>Sheet has "+showRetValue(d,G.ret.sheet[d.k])+" \u21a9</button>":"");
+    g("rn-"+d.k).innerHTML=sheetText(cell.note);
+  });
+  g("ret-years").innerHTML=G.ret.glide.map(function(y,i){return"<button data-retire='"+i+"' aria-pressed='"+(c.year===y.year&&c.corpus===y.corpus)+"'>"+y.year+"</button>";}).join("");
+}
+function retireIn(y){
+  setRet("year",y.year);setRet("age",y.age);setRet("corpus",y.corpus);setRet("debtShare",y.debt);setRet("goldShare",y.gold/(1-y.debt));
+}
+g("ret-in").open=innerWidth>960;
+g("ret-notes").addEventListener("click",function(e){var on=g("ret-in").classList.toggle("show-notes");e.target.setAttribute("aria-pressed",String(on));e.target.textContent=on?"Hide where each number comes from":"Show where each number comes from";});
+g("ret-cols").addEventListener("click",function(e){var on=g("ret-proj").classList.toggle("full");e.target.setAttribute("aria-pressed",String(on));e.target.textContent=on?"Show fewer columns":"Show every column";});
+g("ret-year").addEventListener("input",function(e){UI.retYear=+e.target.value;renderRetResult();});
+g("tab-retirement").addEventListener("click",function(e){
+  function hit(name){var el=e.target.closest("[data-"+name+"]");return el&&el.dataset[name];}
+  var undo=hit("undo"),retire=hit("retire"),scen=hit("scen"),grid=hit("grid"),year=hit("walk"),mix=hit("mix");
+  if(undo){delete retEdits[undo];if(undo==="year"||undo==="age"){delete retEdits.year;delete retEdits.age;}}
+  else if(retire)retireIn(G.ret.glide[+retire]);
+  else if(scen)setRet("scenario",+scen);
+  else if(grid){if(G_HIDDEN)return;var p=grid.split(",");setRet("spend",+p[0]);setRet("corpus",+p[1]*1e7);}
+  else if(year){UI.retYear=+year;UI.retView="overview";markSegs();}
+  else if(mix)UI.retMix=+mix;
+  else return;
+  renderRetInputs();renderRetResult();
+  if(year)g("ret-year").closest(".card").scrollIntoView({block:"center"});
+});
+
+// ---- Retirement: results ----
+function renderRetirement(){
+  g("ret-msg").textContent=G.retErr||"";g("ret-msg").style.display=G.retErr?"block":"none";
+  g("ret-body").style.display=G.ret?"":"none";
+  if(!G.ret)return;
+  renderRetInputs();
+  // Every view, not just the open one: after Hide, none may keep real amounts in the page.
+  var open=UI.retView;
+  Object.keys(RET_VIEWS).forEach(function(v){UI.retView=v;renderRetResult();});
+  UI.retView=open;renderRetResult();
+}
+var RET_VIEWS={overview:renderRetOverview,buckets:renderRetBuckets,projection:renderRetProjection,scenarios:renderRetScenarios,glide:renderRetGlide,rules:renderRetRules};
+function renderRetResult(){
+  var c=retInputs(),problem=retProblem(c);
+  g("ret-err").textContent=problem;g("ret-err").style.display=problem?"block":"none";
+  g("ret-out").style.display=problem?"none":"";
+  if(problem){g("ret-mini").textContent=problem;return;}
+  var results=G.ret.scenarios.map(function(s,i){return retirementResult(c,i+1);}),r=results[c.scenario-1];
+  renderRetVerdict(c,r);
+  g("ret-scen").innerHTML=results.map(function(x,i){
+    return"<button class='mc' data-scen='"+(i+1)+"' aria-pressed='"+(c.scenario===i+1)+"'><div class='ml'>"+esc(G.ret.scenarios[i].name)+"</div><div class='mv' style='font-size:17px;color:"+verdictColor(x)+"'>"+verdictShort(x,c)+"</div><div class='ms'>"+(x.failAge===null?f(x.last.today)+" left in today's rupees":"Lowest cover "+yrs(x.lowCover))+"</div></button>";
+  }).join("");
+  document.querySelectorAll("#ret-out [data-view]").forEach(function(v){v.style.display=v.dataset.view===UI.retView?"":"none";});
+  RET_VIEWS[UI.retView](c,r,results);
+}
+function verdictColor(r){return r.failAge===null?"var(--up)":"var(--down)";}
+function verdictShort(r,c){return r.failAge===null?"\u2713 Lasts to "+c.planAge:"\u2715 Runs out at "+r.failAge;}
+function renderRetVerdict(c,r){
+  var spend=firstYearSpend(c),rate=spend/c.corpus,scale=Math.max(rate,c.cautious)*1.4,safe=rate<=c.cautious;
+  st("ret-scen-name",G.ret.scenarios[c.scenario-1].name+", retiring at "+c.age+" in "+c.year);
+  st("ret-verdict",r.failAge===null?"\u2713 Your money lasts to "+c.planAge:"\u2715 Your money runs out at "+r.failAge);g("ret-verdict").style.color=verdictColor(r);
+  st("ret-verdict-sub",r.failAge===null?f(r.last.total)+" left, worth "+f(r.last.today)+" in "+c.spendYear+" rupees":(c.planAge-r.failAge)+" years short of your plan age");
+  st("ret-rate",pc(rate,2));st("ret-cautious","Cautious rate "+pc(c.cautious));
+  g("ret-rate-bar").style.width=rate/scale*100+"%";g("ret-rate-bar").style.background=safe?"var(--up)":"var(--warn)";g("ret-rate-mark").style.left=c.cautious/scale*100+"%";
+  st("ret-rate-sub",safe?"Below your cautious rate, which would need "+f(spend/c.cautious)+".":"Above your cautious rate, which would need "+f(spend/c.cautious)+".");
+  st("ret-mini",verdictShort(r,c)+" \u00b7 "+pc(rate,2)+" spent in year one");g("ret-mini").style.color=verdictColor(r);
+}
+function infoCard(label,value,sub,color){return"<div class='mc'><div class='ml'>"+label+"</div><div class='mv'"+(color?" style='color:"+color+"'":"")+">"+value+"</div><div class='ms'>"+sub+"</div></div>";}
+function monthlySpendIn(c,year){return c.spend*Math.pow(1+c.inflation,year-c.spendYear);}
+
+function renderRetOverview(c,r){
+  var spend=firstYearSpend(c),most=highestSpend(c,c.scenario);
+  g("ret-cards").innerHTML=infoCard("Spending in "+c.year,f(monthlySpendIn(c,c.year))+" /mo",f(spend)+" a year with tax")+
+    infoCard("Most you could spend",f(most)+" /mo","in "+c.spendYear+" rupees, and still reach "+c.planAge,most>=c.spend?"var(--up)":"var(--down)")+
+    infoCard("Corpus at 60",r.at60?f(r.at60.total):"\u2014",r.at60?f(r.at60.today)+" in "+c.spendYear+" rupees":"Outside the plan")+
+    infoCard("Lowest safe cover",yrs(r.lowCover),"of spending in Buckets 1 + 2",r.lowCover<c.floor?"var(--down)":"")+
+    infoCard("Refills skipped",r.skipped,r.skipped===1?"year growth was not sold":"years growth was not sold");
+  renderRetChart(c,r);renderRetWalk(c,r);
+}
+function renderRetChart(c,r){
+  var rows=r.rows,today=UI.retMoney==="today";
+  // One point per birthday: the opening balances, then the final closing balance.
+  var points=rows.map(function(x){return{year:x.year,age:x.age,b:x.start};}).concat({year:r.last.year+1,age:c.planAge,b:r.last.end});
+  function shown(p,i){return today?p.b[i]/Math.pow(1+c.inflation,p.year-c.spendYear):p.b[i];}
+  var cfg=lineChart(points.map(function(p){return p.age;}),G.ret.buckets.map(function(b,i){
+    return{label:b.name,data:points.map(function(p){return shown(p,i);}),borderColor:BUCKET_COLORS[i],backgroundColor:BUCKET_COLORS[i]+"59",fill:i?"-1":"origin",tension:0};
+  }),{legend:true,animation:false,value:f,tick:fL,x:{title:{display:true,text:"Age"}},callbacks:{
+    title:function(t){var p=points[t[0].dataIndex];return"Age "+p.age+" ("+p.year+")";},
+    footer:function(t){var p=points[t[0].dataIndex],lines=["Total: "+f(shown(p,0)+shown(p,1)+shown(p,2))];return t[0].dataIndex<rows.length?lines.concat("Monthly expense that year: "+f(monthlySpendIn(c,p.year))):lines;}}});
+  cfg.options.scales.y.stacked=true;
+  // Redrawing destroys this chart, so wait until Chart.js has finished with the click.
+  cfg.options.onClick=function(e,hit){if(hit.length){UI.retYear=Math.min(hit[0].index,rows.length-1);setTimeout(renderRetResult);}};
+  kc("cRet");G.charts.ret=new Chart(g("cRet"),cfg);
+}
+function renderRetWalk(c,r){
+  var slider=g("ret-year"),i=Math.min(UI.retYear,r.rows.length-1),x=r.rows[i];
+  slider.max=r.rows.length-1;slider.value=i;
+  st("ret-year-val","age "+x.age+", "+x.year);
+  function move(v){return Math.abs(v)<1?"\u2014":signed(v);}
+  var story="You spend <strong>"+f(monthlySpendIn(c,x.year))+" a month</strong>. Growth assets "+(x.growth>=0?"return ":"lose ")+"<strong>"+pc(Math.abs(x.growth))+"</strong>, ";
+  if(x.after[0]+x.after[1]+x.after[2]<1)story="You need <strong>"+f(monthlySpendIn(c,x.year))+" a month</strong>, but there is no money left to invest or refill from.";
+  else story+=x.forced?"but cash and debt are below the safety floor, so "+f(x.to2)+" is sold anyway.":!x.refill?"so nothing is sold and Bucket 2 runs down instead.":x.to2>0?"so "+f(x.to2)+" moves from Bucket 3 to refill Bucket 2.":"and Bucket 2 needs no refill.";
+  if(x.unfunded>1)story+=" <strong style='color:var(--down)'>"+f(x.unfunded)+" of this year's spending has no money behind it.</strong>";
+  g("ret-walk").innerHTML=story+" You end the year with <strong>"+x.cover.toFixed(1)+" years</strong> of spending in Buckets 1 + 2.";
+  var moves=[[["From Bucket 2",x.to1]],[["To Bucket 1",-x.to1],["From Bucket 3",x.to2]],[["To Bucket 2",-x.to2]]];
+  g("ret-flow").innerHTML=G.ret.buckets.map(function(b,j){
+    var lines=[["Start of year",f(x.start[j])],["Paid for spending",move(-x.paid[j])],["Return",move(x.after[j]-(x.start[j]-x.paid[j]))]].concat(moves[j].map(function(m){return[m[0],move(m[1])];}),[["End of year",f(x.end[j])]]);
+    return"<div class='bk' style='--c:"+BUCKET_COLORS[j]+"'><div class='h'>"+esc(b.name)+"</div>"+lines.map(function(l){return"<div class='bar-m'><span>"+l[0]+"</span><span>"+l[1]+"</span></div>";}).join("")+"</div>";
+  }).join("");
+}
+
+function renderRetBuckets(c){
+  var b=startingBuckets(c),spend=firstYearSpend(c),returns=[c.r1,c.r2,(1-c.goldShare)*c.equity+c.goldShare*c.gold];
+  g("ret-split").innerHTML="<div class='split'>"+b.map(function(v,i){return"<i style='--c:"+BUCKET_COLORS[i]+";flex:"+v/c.corpus+"'></i>";}).join("")+"</div>";
+  g("ret-buckets").innerHTML=G.ret.buckets.map(function(x,i){
+    return"<div class='bk' style='--c:"+BUCKET_COLORS[i]+"'><div class='ml'>"+esc(x.name)+"</div><div class='mv'>"+f(b[i])+"</div><div style='font-size:13px;margin-bottom:8px'>"+pc(b[i]/c.corpus)+" of corpus, "+yrs(b[i]/spend)+", "+pc(returns[i])+" return</div><div class='ms'>"+sheetText(x.job)+".</div>"+
+      (i===2?"<div class='ms' style='margin-top:6px'>Equity "+f(b[2]*(1-c.goldShare))+", gold "+f(b[2]*c.goldShare)+".</div>":"")+"<div class='ms' style='margin-top:6px'>"+sheetText(x.where)+"</div></div>";
+  }).join("");
+  var have=c.debtShare*c.corpus,need=(c.b1+c.b2)*spend,cover=have/spend,ok=cover>=c.b1+c.b2-.25,scale=Math.max(have,need)*1.15||1;
+  g("ret-debt").innerHTML="<div style='font-weight:600;color:"+(ok?"var(--up)":"var(--down)")+"'>"+(ok?"\u2713 Plan K debt covers the buckets":"\u2715 Plan K debt is short: raise its debt share or lower the bucket years")+"</div>"+
+    "<div class='track' style='margin:12px 0 8px'><i style='width:"+have/scale*100+"%;background:"+BUCKET_COLORS[1]+"'></i><u style='position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--text);left:"+need/scale*100+"%'></u></div>"+
+    "<div class='ms'>Plan K debt "+f(have)+" covers "+yrs(cover)+". Buckets 1 + 2 need "+f(need)+" for "+yrs(c.b1+c.b2)+" (white line). Difference "+signed(have-need)+".</div>"+
+    (c.corpus<need?"<div class='neg' style='margin-top:8px'>The corpus is too small to fill Buckets 1 and 2, so nothing is left for growth.</div>":"");
+  var grid=G.ret.grid;
+  g("ret-grid").innerHTML="<thead><tr><th>Spending a month</th>"+grid.corpora.map(function(v){return"<th>"+f(v*1e7)+"</th>";}).join("")+"</tr></thead><tbody>"+grid.spends.map(function(s){
+    return"<tr><td style='color:var(--text);font-weight:600'>"+f(s)+"</td>"+grid.corpora.map(function(v){
+      var rate=firstYearSpend(Object.assign({},c,{spend:s}))/(v*1e7),color=rate<=c.cautious?"var(--up)":rate<=SPEND_LESS_RATE?"var(--warn)":"var(--down)";
+      return"<td><button class='cell' data-grid='"+s+","+v+"' aria-pressed='"+(c.spend===s&&c.corpus===v*1e7)+"' style='color:"+color+"'>"+pc(rate)+"</button></td>";
+    }).join("")+"</tr>";
+  }).join("")+"</tbody>";
+  st("ret-grid-key","Green is at or below your cautious "+pc(c.cautious)+", amber is up to "+pc(SPEND_LESS_RATE)+", red is above that.");
+}
+
+// Columns marked x only show with "every column"; the order matches the Projection sheet.
+var PROJ_COLS=[["Age",0],["Year",0],["Spending",0],["Bucket 1 start",1],["Bucket 2 start",1],["Bucket 3 start",1],["Bucket 3 return",0],["Paid from 1",1],["Paid from 2",1],["Paid from 3",1],["Unfunded",1],["1 after return",1],["2 after return",1],["3 after return",1],["Next year's spending",1],["Moved 2 to 1",1],["Refill allowed",1],["Moved 3 to 2",0],["Bucket 1 end",0],["Bucket 2 end",0],["Bucket 3 end",0],["Total",0],["In today's rupees",0],["Withdrawal rate",0],["Years in 1 + 2",0]];
+g("th-ret-proj").innerHTML="<tr>"+PROJ_COLS.map(function(c){return"<th"+(c[1]?" class='x'":"")+">"+c[0]+"</th>";}).join("")+"</tr>";
+function renderRetProjection(c,r){
+  g("tb-ret-proj").innerHTML=r.rows.map(function(x,i){
+    var cells=["<button class='nm' data-walk='"+i+"'>"+x.age+"</button>",x.year,f(x.spend)].concat(x.start.map(f),"<span style='color:"+signColor(x.growth)+"'>"+pc(x.growth)+"</span>",x.paid.map(f),x.unfunded>1?"<span class='neg'>"+f(x.unfunded)+"</span>":"\u2014",x.after.map(f),f(x.next),f(x.to1),x.refill?"Yes":"No",x.refill?f(x.to2):"Skipped",x.end.map(f),"<strong>"+f(x.total)+"</strong>",f(x.today),pc(x.rate,2),x.cover.toFixed(1));
+    return"<tr>"+cells.map(function(v,j){return"<td"+(PROJ_COLS[j][1]?" class='x'":"")+">"+v+"</td>";}).join("")+"</tr>";
+  }).join("");
+}
+
+function renderRetScenarios(c,r,results){
+  var ages=r.rows.map(function(x){return x.age;}).concat(c.planAge),open=c.corpus/Math.pow(1+c.inflation,c.year-c.spendYear);
+  var styles=[["#9085e9",[]],["#c98500",[6,4]],["#199e70",[2,3]]];
+  kc("cRetScen");G.charts.retScen=new Chart(g("cRetScen"),lineChart(ages,results.map(function(x,i){
+    return{label:G.ret.scenarios[i].name,data:[open].concat(x.rows.map(function(y){return y.today;})),borderColor:styles[i][0],borderDash:styles[i][1],borderWidth:c.scenario===i+1?3:2,tension:0};
+  }),{legend:true,animation:false,value:f,tick:fL,x:{title:{display:true,text:"Age"}},callbacks:{title:function(t){return"Age "+t[0].label;}}}));
+  var lines=[["Does it last?",function(x){return"<span style='color:"+verdictColor(x)+"'>"+verdictShort(x,c)+"</span>";}],
+    ["Corpus at 60",function(x){return x.at60?f(x.at60.total):"\u2014";}],["Corpus at "+c.planAge,function(x){return f(x.last.total);}],["The same in "+c.spendYear+" rupees",function(x){return f(x.last.today);}],
+    ["Lowest cover in Buckets 1 + 2",function(x){return yrs(x.lowCover);}],["Years the refill was skipped",function(x){return x.skipped;}],["Most you could spend a month",function(x,i){return f(highestSpend(c,i+1));}],
+    ["Equity return, years 1 to 3",function(x,i){return[0,1,2].map(function(y){return pc(equityReturn(c,i+1,y),0);}).join(", ");}]];
+  g("ret-compare").innerHTML="<thead><tr><th></th>"+G.ret.scenarios.map(function(s){return"<th>"+esc(s.name)+"</th>";}).join("")+"</tr></thead><tbody>"+lines.map(function(l){return"<tr><td>"+l[0]+"</td>"+results.map(function(x,i){return"<td style='color:var(--text)'>"+l[1](x,i)+"</td>";}).join("")+"</tr>";}).join("")+"</tbody>";
+  g("ret-scen-notes").innerHTML=G.ret.scenNotes.map(function(n){return"<div>"+sheetText(n)+"</div>";}).join("");
+}
+
+function renderRetGlide(c){
+  var need=c.b1+c.b2,rows=G.ret.glide.map(function(y){var spend=firstYearSpend(Object.assign({},c,{year:y.year}));return Object.assign({spend:spend,debtAmt:y.corpus*y.debt,cover:y.corpus*y.debt/spend},y);});
+  if(!rows.length)return;
+  var sel=rows[Math.min(UI.retMix===null?rows.length-1:UI.retMix,rows.length-1)];
+  kc("cRetDebt");G.charts.retDebt=new Chart(g("cRetDebt"),{data:{labels:rows.map(function(y){return y.year;}),datasets:[
+    {type:"line",label:"Needed on retirement day",data:rows.map(function(){return need;}),borderColor:"#efedf6",borderDash:[5,4],borderWidth:2,pointRadius:0},
+    {type:"bar",label:"Held in debt",data:rows.map(function(y){return y.cover;}),backgroundColor:BUCKET_COLORS[1],borderRadius:4,maxBarThickness:36}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:"index",intersect:false},plugins:{legend:{labels:{boxWidth:16,boxHeight:2}},tooltip:{callbacks:{label:function(t){return t.dataset.label+": "+yrs(t.raw);}}}},scales:{x:axis(null,{grid:{display:false}}),y:axis(function(v){return v+" yr";},{beginAtZero:true})}}});
+  g("ret-glide-years").innerHTML=rows.map(function(y,i){return"<button data-mix='"+i+"' aria-pressed='"+(y===sel)+"'>"+y.year+"</button>";}).join("");
+  var mix=sel.mix.filter(function(m){return m.share>0;}).sort(function(a,b){return b.share-a.share;}),top=mix.length?mix[0].share:1;
+  g("ret-mix").innerHTML="<div class='ms' style='margin-bottom:8px'>Age "+sel.age+", "+esc(sel.prof)+", expected corpus "+f(sel.corpus)+"</div>"+mix.map(function(m){
+    return"<div class='fr'><span>"+esc(m.name)+"</span><span class='bar'><i style='left:0;width:"+m.share/top*100+"%;background:var(--accent)'></i></span><span class='val'>"+pc(m.share)+"<small>"+f(m.share*sel.corpus)+"</small></span></div>";}).join("");
+  g("ret-glide").innerHTML="<thead><tr><th>Year</th><th>Age</th><th>Corpus</th><th>Spending that year</th><th>Debt share</th><th>Debt</th><th>Years covered</th><th class='l'>Risk profile</th></tr></thead><tbody>"+rows.map(function(y){
+    return"<tr><td style='color:var(--text);font-weight:600'>"+y.year+"</td><td>"+y.age+"</td><td>"+f(y.corpus)+"</td><td>"+f(y.spend)+"</td><td>"+pc(y.debt)+"</td><td>"+f(y.debtAmt)+"</td><td style='color:var(--text)'>"+y.cover.toFixed(1)+"</td><td class='l'>"+esc(y.prof)+"</td></tr>";}).join("")+"</tbody>";
+  var usd=G.ret.usd;
+  g("ret-us").innerHTML="<thead><tr><th>Year</th><th>VXUS</th><th>USD to INR</th><th>VXUS in US$</th><th class='l'>Against US$50,000</th></tr></thead><tbody>"+rows.map(function(y){
+    var held=((y.mix.filter(function(m){return m.name==="VXUS";})[0]||{}).share||0)*y.corpus,rate=usd.rate*Math.pow(1+usd.weaken,y.year-c.spendYear),dollars=rate?held/rate:0,ok=dollars<=US_LIMIT;
+    return"<tr><td style='color:var(--text);font-weight:600'>"+y.year+"</td><td>"+f(held)+"</td><td>"+rate.toFixed(1)+"</td><td>"+(G_HIDDEN?"$***":"$"+Math.round(dollars).toLocaleString("en-US"))+"</td><td class='l' style='color:"+(ok?"var(--up)":"var(--down)")+"'>"+(ok?"\u2713 Under":"\u2715 Over")+"</td></tr>";}).join("")+"</tbody>";
+  g("ret-us-note").innerHTML=sheetText(usd.note);
+}
+
+function renderRetRules(c,r){
+  var high=r.rows.filter(function(x){return x.rate>SPEND_LESS_RATE&&x.unfunded<=1;}),low=r.rows.filter(function(x,i){return i>1&&[0,1,2].every(function(j){var y=r.rows[i-j];return y.rate>0&&y.rate<SPEND_MORE_RATE;});});
+  function item(name,text,color){return"<div class='rule'><strong>"+name+"</strong><span style='color:"+color+"'>"+text+"</span></div>";}
+  g("ret-guard").innerHTML=item("Spend less",high.length?"Spending goes above "+pc(SPEND_LESS_RATE,0)+" of the corpus from age "+high[0].age+", for "+high.length+(high.length===1?" year.":" years."):"\u2713 Spending never goes above "+pc(SPEND_LESS_RATE,0)+" of the corpus.",high.length?"var(--warn)":"var(--up)")+
+    item("Spend more",low.length?"\u2713 By age "+low[0].age+", spending has been below "+pc(SPEND_MORE_RATE,0)+" for three years running, so you could afford a raise.":"Spending is never below "+pc(SPEND_MORE_RATE,0)+" for three years running.",low.length?"var(--up)":"var(--soft)");
+  g("ret-rules").innerHTML=G.ret.rules.filter(function(s){return s.items.length;}).map(function(s){return"<div class='card'><div class='h'>"+esc(s.title)+"</div>"+s.items.map(function(i){return"<div class='rule'><strong>"+esc(i[0])+"</strong><span>"+sheetText(i[1])+"</span></div>";}).join("")+"</div>";}).join("");
+}
+
 </script>
 </body>
 </html>
